@@ -1,9 +1,11 @@
 import {
+  Colors,
   GREEN,
+  Shadows,
   SPACING,
+  Spacing,
   TAB_ITEM_SIZE,
-  TABBAR_WIDTH,
-  TEXT_COLOR,
+  TABBAR_WIDTH
 } from "@/constants/constants";
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import React from "react";
@@ -93,18 +95,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     alignSelf: "center",
-    marginBottom: 1.5 * SPACING,
+    marginBottom: Spacing.xxl,
     paddingHorizontal: SPACING,
-    backgroundColor: "white",
+    backgroundColor: Colors.neutral.white,
     borderRadius: TABBAR_WIDTH / 2,
-    shadowColor: TEXT_COLOR,
-    shadowOffset: {
-      width: 0,
-      height: 0,
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: 3.5,
-    elevation: 5,
+    ...Shadows.components.tabBar,
     height: TAB_ITEM_SIZE + SPACING,
   },
   activeBg: {

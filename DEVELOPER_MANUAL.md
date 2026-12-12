@@ -9,12 +9,19 @@
 ## Table of Contents
 
 1. [App Overview](#app-overview)
-2. [Main Features Documentation](#main-features-documentation)
-3. [Main UI Editing Guide](#main-ui-editing-guide)
-4. [Feature Management](#feature-management)
-5. [Version Increment System](#version-increment-system)
-6. [Rollback Guide](#rollback-guide)
-7. [Developer Maintenance Guide](#developer-maintenance-guide)
+2. [Project Structure](#project-structure)
+3. [Navigation Architecture](#navigation-architecture)
+4. [Screen Documentation](#screen-documentation)
+5. [Component Documentation](#component-documentation)
+6. [Feature Documentation](#feature-documentation)
+7. [State Management](#state-management)
+8. [Design System](#design-system)
+9. [Hooks and Utilities](#hooks-and-utilities)
+10. [Storage and Persistence](#storage-and-persistence)
+11. [Feature Management](#feature-management)
+12. [Version Increment System](#version-increment-system)
+13. [Rollback Guide](#rollback-guide)
+14. [Developer Maintenance Guide](#developer-maintenance-guide)
 
 ---
 
@@ -31,10 +38,11 @@ Managing large photo galleries can be overwhelming. Farz solves this by:
 - Batch deleting unwanted photos to free up storage space
 - Tracking cleanup progress with session statistics
 - Allowing users to undo trashed photos before permanent deletion
+- Offering smart photo organization (On This Day, Random Photos, Duplicates, Categories)
 
 ### Target Users
 
-- **Primary:** Smartphone users with large photo galleries (100+ photos)
+- **Primary:** Smartphone users with large photo galleries (1000+ photos)
 - **Secondary:** Users who want to declutter their device storage
 - **Demographics:** Ages 18-45, both iOS and Android users
 
@@ -45,7 +53,7 @@ Managing large photo galleries can be overwhelming. Farz solves this by:
 | **Framework** | React Native | 0.81.5 | Cross-platform mobile development |
 | **Platform** | Expo | ~54.0.12 | Development toolchain and build system |
 | **Language** | TypeScript | ~5.9.2 | Type-safe development |
-| **Navigation** | Expo Router | ~6.0.10 | File-based routing |
+| **Navigation** | Expo Router | ~6.0.10 | File-based routing with Stack navigator |
 | **State Management** | React Context + Hooks | Built-in | Global app state |
 | **Animations** | React Native Reanimated | ~4.1.1 | Smooth gesture animations |
 | **Gestures** | React Native Gesture Handler | ~2.28.0 | Touch gesture handling |
@@ -55,84 +63,561 @@ Managing large photo galleries can be overwhelming. Farz solves this by:
 | **Icons** | Lucide React Native | ^0.545.0 | Icon library |
 | **Blur Effects** | Expo Blur | ~15.0.7 | Visual effects |
 
-### Project Structure Overview
+---
+
+## Project Structure
 
 ```
-cardsSwiping - Copy/
-├── app/                          # Expo Router screens
-│   ├── (tabs)/                   # Tab-based navigation
-│   │   ├── _layout.tsx          # Tab bar configuration
-│   │   ├── index.tsx            # Home/Swipe screen
+Farz V1/
+├── app/                          # Expo Router screens (Stack-based navigation)
+│   ├── (tabs)/                   # Screen files (not actual tabs, but Stack screens)
+│   │   ├── _layout.tsx          # Stack navigator configuration
+│   │   ├── home.tsx             # Home screen (feature hub)
+│   │   ├── index.tsx            # Swipe/Review screen (main feature)
 │   │   ├── trash.tsx            # Trash management screen
-│   │   └── stats.tsx            # Statistics screen
-│   ├── _layout.tsx              # Root layout
+│   │   ├── stats.tsx            # Session statistics screen
+│   │   ├── settings.tsx         # Settings screen
+│   │   ├── invite.tsx           # Invite friends screen
+│   │   └── category.tsx         # Category/Month browser screen
+│   ├── _layout.tsx              # Root layout with providers
 │   ├── +html.tsx                # HTML entry point
-│   └── +not-found.tsx           # 404 screen
+│   ├── +not-found.tsx           # 404 screen
+│   └── index.tsx                # App entry point
 ├── components/                   # Reusable UI components
-│   ├── Cards.tsx                 # Card stack container
-│   ├── CardItem.tsx              # Individual swipeable card
-│   ├── BadgeItem.tsx             # Stats badge component
-│   ├── AlbumFilter.tsx           # Album selection dropdown
-│   ├── EmptyState.tsx            # Empty state placeholder
-│   ├── Footer.tsx                # Bottom footer component
-│   ├── PermissionScreen.tsx      # Permission request UI
-│   ├── SessionProgress.tsx       # Progress bar component
-│   ├── SessionSummary.tsx        # Session summary modal
-│   └── tabbar/                   # Custom tab bar
-│       └── CustomTabBar.tsx
+│   ├── cards/
+│   │   ├── Cards.tsx             # Card stack container
+│   │   └── CardItem.tsx          # Individual swipeable card
+│   ├── common/
+│   │   ├── EmptyState.tsx        # Empty state placeholder
+│   │   ├── PermissionScreen.tsx  # Permission request UI
+│   │   └── SessionProgress.tsx   # Progress bar component
+│   └── tabbar/
+│       └── CustomTabBar.tsx      # Custom tab bar (if used)
 ├── context/                      # React Context providers
 │   └── AppStateContext.tsx       # Global app state management
 ├── hooks/                        # Custom React hooks
-│   ├── useAlbums.ts              # Album fetching logic
-│   └── useGalleryPhotos.ts       # Photo fetching and permissions
+│   ├── useAlbums.ts              # Album fetching and selection
+│   ├── useGalleryPhotos.ts       # Photo fetching and permissions
+│   ├── useHomePhotos.ts          # Home screen photo data
+│   └── useRTL.ts                 # RTL layout support
 ├── storage/                      # Persistence layer
-│   ├── appStateStorage.ts        # App state persistence
+│   ├── appStateStorage.ts        # App state persistence (AsyncStorage)
 │   ├── albumStorage.ts           # Album preferences
 │   └── onboardingStorage.ts      # Onboarding state
 ├── types/                        # TypeScript definitions
 │   ├── appState.ts               # App state types
-│   ├── media.ts                  # Media-related types
-│   └── types.ts                  # General types
+│   └── media.ts                  # Media-related types
 ├── utils/                        # Utility functions
 │   ├── formatBytes.ts            # Byte formatting
 │   ├── haptics.ts                # Haptic feedback
 │   └── imagePrefetch.ts          # Image preloading
 ├── constants/                    # App-wide constants
-│   ├── constants.ts              # UI constants
-│   └── Colors.ts                 # Color definitions
+│   ├── constants.ts              # Main constants (re-exports design system)
+│   ├── Colors.ts                 # Color definitions
+│   ├── spacing.ts                # Spacing scale
+│   ├── typography.ts             # Font families and styles
+│   ├── shadows.ts                # Elevation and shadows
+│   ├── designSystem.ts           # Central export file
+│   └── translations.ts           # i18n translations
 ├── assets/                       # Static assets
-│   ├── fonts/                    # Custom fonts
-│   └── images/                   # Images and icons
+│   ├── fonts/                    # Custom fonts (Goldman, Thmanyah)
+│   └── images/                   # App icons, splash, etc.
 ├── app.json                      # Expo configuration
 ├── package.json                  # Dependencies
-└── tsconfig.json                 # TypeScript config
+├── tsconfig.json                 # TypeScript config
+├── eas.json                       # EAS build configuration
+└── .gitignore                    # Git ignore rules
 ```
 
 ---
 
-## Main Features Documentation
+## Navigation Architecture
+
+### Stack-Based Navigation
+
+The app uses **Expo Router with Stack navigation** (not Tab navigation). Screens are defined in `app/(tabs)/_layout.tsx` using a Stack navigator.
+
+**File:** `app/(tabs)/_layout.tsx`
+
+```typescript
+<Stack screenOptions={{ headerShown: false }}>
+  <Stack.Screen name="home" />
+  <Stack.Screen name="index" />      // Main swipe screen
+  <Stack.Screen name="trash" />
+  <Stack.Screen name="stats" />
+  <Stack.Screen name="settings" />
+  <Stack.Screen name="invite" />
+  <Stack.Screen name="category" />
+</Stack>
+```
+
+### Navigation Flow
+
+```
+App Launch
+    ↓
+Home Screen (feature hub)
+    ↓
+├─→ Swipe Screen (index) - Review photos
+├─→ Trash Screen - Manage deleted photos
+├─→ Stats Screen - View statistics
+├─→ Settings Screen - App settings
+├─→ Invite Screen - Referral system
+└─→ Category Screen - Browse by month/category
+```
+
+### How to Navigate
+
+```typescript
+import { useRouter } from "expo-router";
+
+const router = useRouter();
+
+// Navigate to screen
+router.push("/(tabs)/trash");
+
+// Go back
+router.back();
+
+// Navigate with params
+router.push({
+  pathname: "./category",
+  params: { photoIds: "1,2,3" }
+});
+```
+
+---
+
+## Screen Documentation
+
+### Screen 1: Home Screen
+
+**File:** `app/(tabs)/home.tsx`  
+**Component:** `HomeScreen`  
+**Purpose:** Feature hub showcasing different ways to review photos
+
+#### Features
+
+1. **On This Day** - Shows photos from this day in previous years
+2. **Random Photos** - Displays random photos for quick review
+3. **Duplicates** - Find and clean duplicate photos (coming soon)
+4. **Browse by Month** - Review photos by month
+5. **Categories** - Browse photos by category (Videos, Screenshots, etc.)
+
+#### User Flow
+
+1. User opens app → Home screen displays
+2. User taps any card → Navigates to appropriate screen
+3. "On This Day", "Random Photos", and Categories navigate to swipe screen
+4. "Browse by Month" navigates to category screen
+5. Settings and Invite icons in header navigate to respective screens
+
+#### Key Components
+
+- **Header:** Settings icon, Invite icon, Flame icon (gamification)
+- **On This Day Card:** Shows 5 photos from this day in history
+- **Random Photos Card:** Displays 3 random photos
+- **Duplicates Card:** Placeholder for duplicate detection feature
+- **Browse by Month:** Grid of month buttons
+- **Categories Grid:** Photo categories with counts
+- **Bottom Banner:** Promotional/offer banner
+
+#### Code Sections
+
+- **Header:** Lines 38-55
+- **On This Day Card:** Lines 59-89
+- **Random Photos Card:** Lines 92-119
+- **Duplicates Card:** Lines 122-150
+- **Browse by Month:** Lines 153-167
+- **Categories Section:** Lines 170-206
+- **Bottom Banner:** Lines 209-223
+
+---
+
+### Screen 2: Swipe/Review Screen (Main Feature)
+
+**File:** `app/(tabs)/index.tsx`  
+**Component:** `TabOneScreen`  
+**Purpose:** Main photo review interface with swipe gestures
+
+#### User Flow
+
+1. User navigates to swipe screen
+2. Permission check → If not granted, shows permission screen
+3. Photos load in card stack
+4. User swipes left (trash) or right (keep)
+5. Progress bar shows completion
+6. Action bar at bottom provides alternative controls
+
+#### Key Components
+
+- **Permission Screen:** Shown if gallery permission not granted
+- **Session Progress:** Shows reviewed/total count
+- **Cards Container:** Displays swipeable card stack
+- **Action Bar:** Bottom buttons for keep/delete actions
+
+#### Code Sections
+
+- **Permission Handling:** Lines 64-71, 77
+- **Photo Filtering:** Lines 52-55
+- **Cards Rendering:** Lines 120-129
+- **Action Bar:** Lines 133-139
+
+---
+
+### Screen 3: Trash Screen
+
+**File:** `app/(tabs)/trash.tsx`  
+**Component:** `TrashScreen`  
+**Purpose:** Manage trashed photos before permanent deletion
+
+#### User Flow
+
+1. User navigates to Trash tab
+2. Sees grid of trashed photos
+3. Can tap undo button on individual photos
+4. Can tap "Delete All" to permanently remove all photos
+5. Confirmation dialog appears before deletion
+
+#### Key Features
+
+- **Photo Grid:** 3-column grid of trashed photos
+- **Undo Button:** Overlay on each photo to restore
+- **Delete All:** Permanent deletion with confirmation
+- **Empty State:** Shows when trash is empty
+
+#### Code Sections
+
+- **Delete All Handler:** Lines 41-65
+- **Photo Grid:** Lines 110-119
+- **Undo Button:** Lines 76-83
+- **Empty State:** Lines 100-107
+
+---
+
+### Screen 4: Stats Screen
+
+**File:** `app/(tabs)/stats.tsx`  
+**Component:** `StatsScreen`  
+**Purpose:** Display session statistics and progress
+
+#### Statistics Displayed
+
+- **Reviewed:** Total photos reviewed
+- **Kept:** Photos marked to keep
+- **Trash:** Photos in trash queue
+- **Deleted from Device:** Permanently deleted count
+- **Space Freed:** Total bytes freed (formatted)
+- **Pending in Trash:** Bytes in trash queue
+
+#### User Flow
+
+1. User navigates to Stats tab
+2. Sees animated stat badges (reviewed/kept/trash)
+3. Detailed stats list below
+4. Can tap badges to cycle through views
+5. Can reset session with confirmation
+
+#### Code Sections
+
+- **Stat Badges:** Lines 71-136
+- **Stats List:** Lines 139-153
+- **Reset Button:** Lines 159-169
+
+---
+
+### Screen 5: Settings Screen
+
+**File:** `app/(tabs)/settings.tsx`  
+**Component:** `SettingsScreen`  
+**Purpose:** App settings and information
+
+#### Sections
+
+1. **Stats Card:** Shows items deleted and MB saved
+2. **Appearance:** Theme selector (System/Light/Dark) - UI only, not functional
+3. **Support:** Rate Us, Send Feedback (placeholders)
+4. **Legal:** Terms of Service, Privacy Policy (placeholders)
+
+#### User Flow
+
+1. User navigates to Settings
+2. Views stats summary
+3. Can interact with theme selector (UI only)
+4. Support and legal options are placeholders
+
+#### Code Sections
+
+- **Stats Card:** Lines 56-68
+- **Theme Selector:** Lines 75-87
+- **Support Section:** Lines 95-108
+- **Legal Section:** Lines 116-129
+
+---
+
+### Screen 6: Invite Screen
+
+**File:** `app/(tabs)/invite.tsx`  
+**Component:** `InviteScreen`  
+**Purpose:** Referral/invite friends system
+
+#### Features
+
+- **Referral Code:** Display and copy referral code
+- **Rewards Tiers:** Show unlockable rewards
+  - 500 swipes for 1 friend
+  - 1,000 swipes for 3 friends
+  - 30 photos PRO for 5 friends
+- **Action Buttons:** Invite friends, Redeem code
+
+#### User Flow
+
+1. User navigates to Invite screen
+2. Views referral code
+3. Can copy code or share invite
+4. Views reward tiers (locked/unlocked states)
+
+#### Code Sections
+
+- **Referral Code Card:** Lines 50-58
+- **Rewards List:** Lines 63-102
+- **Action Buttons:** Lines 106-115
+
+**Note:** This screen is mostly UI placeholder. Copy, share, and redeem functions are not implemented.
+
+---
+
+### Screen 7: Category Screen
+
+**File:** `app/(tabs)/category.tsx`  
+**Component:** `CategoryScreen`  
+**Purpose:** Browse photos by month or category
+
+#### Features
+
+- **Month Grid:** 12 months displayed as cards
+- **Photo Count:** Each month shows photo count
+- **Navigation:** Tapping month navigates to swipe screen with those photos
+
+#### User Flow
+
+1. User navigates from Home → Browse by Month or Category
+2. Sees grid of months or categories
+3. Taps month/category
+4. Navigates to swipe screen with filtered photos
+
+#### Code Sections
+
+- **Month Grid:** Lines 79-95
+- **Month Cards:** Lines 81-94
+- **Navigation Handler:** Lines 37-43
+
+**Note:** Currently uses placeholder data. Should be connected to real photo metadata.
+
+---
+
+## Component Documentation
+
+### Cards Component
+
+**File:** `components/cards/Cards.tsx`  
+**Purpose:** Card stack container with state management
+
+#### Props
+
+```typescript
+{
+  photos: GalleryPhoto[];
+  isLoading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+  onPhotosRemainingChange?: (count: number) => void;
+  onNearEnd?: () => void;
+  onKeep?: (photo: GalleryPhoto) => void;
+  onTrash?: (photo: GalleryPhoto) => void;
+}
+```
+
+#### Key Features
+
+- **Card Stack Management:** Maintains card stack state
+- **Pagination:** Loads more photos when near end
+- **Prefetching:** Prefetches images for smooth scrolling
+- **Empty States:** Different states for loading, error, empty
+
+#### Code Sections
+
+- **Card State:** Lines 45-46
+- **Photo Filtering:** Lines 53-72
+- **Pagination Logic:** Lines 74-87
+- **Swipe Handler:** Lines 93-110
+- **Empty States:** Lines 112-159
+
+---
+
+### CardItem Component
+
+**File:** `components/cards/CardItem.tsx`  
+**Purpose:** Individual swipeable card with animations
+
+#### Props
+
+```typescript
+{
+  index: number;
+  uri: string;
+  topCardDragX: SharedValue<number>;
+  onSwipe: (action: SwipeAction) => void;
+}
+```
+
+#### Key Features
+
+- **Gesture Handling:** Pan gesture for swipe detection
+- **RTL Support:** Right-to-left layout awareness
+- **Animations:** Spring animations for swipe and return
+- **Overlays:** Keep/delete overlays with opacity transitions
+- **Stack Effect:** Scale and rotation for stacked cards
+- **Haptic Feedback:** Triggers on swipe completion
+
+#### Swipe Logic
+
+```typescript
+// Trash: Swipe left (LTR) or right (RTL)
+// Keep: Swipe right (LTR) or left (RTL)
+
+// Thresholds
+const SWIPE_THRESHOLD = 100; // pixels
+const SWIPE_VELOCITY_THRESHOLD = 800; // pixels/second
+```
+
+#### Code Sections
+
+- **Gesture Handler:** Lines 92-126
+- **Swipe Detection:** Lines 99-125
+- **Finish Swipe Animation:** Lines 64-90
+- **Animated Styles:** Lines 128-184
+- **Overlays:** Lines 198-217
+
+---
+
+### EmptyState Component
+
+**File:** `components/common/EmptyState.tsx`  
+**Purpose:** Reusable empty state placeholder
+
+#### Props
+
+```typescript
+{
+  icon: React.ComponentType;
+  title: string;
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+```
+
+#### Usage Examples
+
+```typescript
+// No photos
+<EmptyState
+  icon={ImageIcon}
+  title={translations.noPhotosFound}
+  message={translations.galleryEmpty}
+/>
+
+// Error state
+<EmptyState
+  icon={RefreshCw}
+  title={translations.couldNotLoadPhotos}
+  message={error}
+  actionLabel={translations.tryAgain}
+  onAction={onRetry}
+/>
+
+// Success state
+<EmptyState
+  icon={PartyPopper}
+  title={translations.galleryClean}
+  message={translations.reviewedAllPhotos}
+/>
+```
+
+---
+
+### PermissionScreen Component
+
+**File:** `components/common/PermissionScreen.tsx`  
+**Purpose:** Permission request UI
+
+#### Features
+
+- **Permission Request:** Button to request gallery access
+- **Loading State:** Shows while requesting
+- **Denied State:** Shows instructions if permission denied
+- **Error Handling:** Displays error messages
+
+#### Usage
+
+```typescript
+<PermissionScreen
+  onRequestPermission={handleRequestPermission}
+  isLoading={isRequestingPermission || permission === null}
+  isDenied={permission !== null && !permission.granted && !permission.canAskAgain}
+/>
+```
+
+---
+
+### SessionProgress Component
+
+**File:** `components/common/SessionProgress.tsx`  
+**Purpose:** Progress bar showing review completion
+
+#### Props
+
+```typescript
+{
+  reviewedCount: number;
+  totalCount: number;
+}
+```
+
+#### Features
+
+- **Progress Bar:** Visual progress indicator
+- **Percentage:** Shows completion percentage
+- **Count Display:** Shows reviewed/total count
+
+---
+
+## Feature Documentation
 
 ### Feature 1: Swipe Cards (Photo Review)
 
 #### What It Does
+
 Allows users to review photos one at a time by swiping left (trash) or right (keep). Provides visual feedback with animated overlays and haptic feedback.
 
 #### User Flow
-1. User opens app → Permission request screen appears
-2. User grants permission → Photos load in card stack
+
+1. User navigates to swipe screen
+2. Photos load in card stack (50 per page)
 3. User swipes left → Photo moves to trash queue
 4. User swipes right → Photo marked as kept
-5. User can undo last action before proceeding
-6. Progress bar shows completion status
+5. Progress bar updates in real-time
+6. Next card becomes interactive
 
 #### Important Files/Components
 
 | File | Component | Purpose |
 |------|-----------|---------|
 | `app/(tabs)/index.tsx` | `TabOneScreen` | Main screen orchestrator |
-| `components/Cards.tsx` | `Cards` | Card stack container with state management |
-| `components/CardItem.tsx` | `CardItem` | Individual swipeable card with animations |
-| `context/AppStateContext.tsx` | `keepPhoto()`, `trashPhoto()` | State update functions |
+| `components/cards/Cards.tsx` | `Cards` | Card stack container with state |
+| `components/cards/CardItem.tsx` | `CardItem` | Individual swipeable card |
+| `context/AppStateContext.tsx` | `keepPhoto()`, `trashPhoto()` | State updates |
 | `hooks/useGalleryPhotos.ts` | `useGalleryPhotos` | Photo fetching and pagination |
 
 #### How It Works Internally
@@ -140,17 +625,17 @@ Allows users to review photos one at a time by swiping left (trash) or right (ke
 1. **Photo Loading:**
    - `useGalleryPhotos` hook fetches photos from MediaLibrary in pages of 50
    - Photos are filtered to exclude already reviewed ones
-   - Images are prefetched for smooth scrolling
+   - Images are prefetched for smooth scrolling (3 ahead)
 
 2. **Swipe Gesture:**
    - Uses `react-native-gesture-handler` for pan gestures
    - Only the top card (index 0) is interactive
    - Tracks translationX and translationY during drag
-   - Calculates velocity and position on release
+   - RTL-aware: swipe directions flip in RTL mode
 
 3. **Swipe Decision:**
-   - **Trash:** `translationX < -100px` OR `velocityX < -800` and moving left
-   - **Keep:** `translationX > 100px` OR `velocityX > 800` and moving right
+   - **Trash:** `translationX < -100px` OR `velocityX < -800` (LTR)
+   - **Keep:** `translationX > 100px` OR `velocityX > 800` (LTR)
    - If neither threshold met, card springs back to center
 
 4. **Animation Sequence:**
@@ -169,31 +654,35 @@ Allows users to review photos one at a time by swiping left (trash) or right (ke
 **Change Swipe Thresholds:**
 ```typescript
 // constants/constants.ts
-export const SWIPE_THRESHOLD = 100; // Pixels to swipe before triggering
+export const SWIPE_THRESHOLD = Spacing.icon.xxl; // Currently 32px
 export const SWIPE_VELOCITY_THRESHOLD = 800; // Velocity threshold
 ```
 
 **Change Card Appearance:**
 ```typescript
-// components/CardItem.tsx
+// components/cards/CardItem.tsx
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 28,        // Card corner radius
-    borderWidth: 12,         // White border width
-    borderColor: "white",    // Border color
+    borderRadius: Spacing.radius.xxl,  // Card corner radius (28px)
+    borderWidth: Spacing.lg,            // White border width (16px)
+    borderColor: Colors.neutral.white,  // Border color
   },
   image: { 
-    borderRadius: 20,        // Image corner radius
+    borderRadius: Spacing.radius.xl,   // Image corner radius (20px)
   },
 });
 ```
 
 **Change Overlay Colors:**
 ```typescript
-// components/CardItem.tsx
-const DELETE_COLOR = "#f14de1";  // Pink for delete
-// In constants/constants.ts
-export const GREEN = "#bdf14d";   // Green for keep
+// components/cards/CardItem.tsx
+const keepOverlayStyle = {
+  backgroundColor: Colors.accent.keep,  // Green for keep
+};
+
+const deleteOverlayStyle = {
+  backgroundColor: Colors.accent.trash, // Pink for delete
+};
 ```
 
 **Adjust Animation Speed:**
@@ -207,10 +696,10 @@ export const SPRING_CONFIG = {
 
 #### Code Sections Controlling Feature
 
-- **Gesture Logic:** `components/CardItem.tsx` lines 73-98
-- **Animation Styles:** `components/CardItem.tsx` lines 100-142
-- **Card Stack Management:** `components/Cards.tsx` lines 44-103
-- **State Updates:** `context/AppStateContext.tsx` lines 64-98
+- **Gesture Logic:** `components/cards/CardItem.tsx` lines 92-126
+- **Animation Styles:** `components/cards/CardItem.tsx` lines 64-90, 128-184
+- **Card Stack Management:** `components/cards/Cards.tsx` lines 45-110
+- **State Updates:** `context/AppStateContext.tsx` lines 66-92
 
 #### Common Problems and Fixes
 
@@ -226,28 +715,31 @@ export const SPRING_CONFIG = {
 ### Feature 2: Album Filter
 
 #### What It Does
+
 Allows users to select specific photo albums to review instead of their entire gallery.
 
 #### User Flow
-1. User taps album filter dropdown (appears if multiple albums exist)
-2. List of albums displays with photo counts
+
+1. App loads → Albums fetch in background
+2. Album filter appears in swipe screen (if multiple albums exist)
 3. User selects album → Photos reload for that album
 4. "All Photos" option returns to full gallery view
+5. Selection persists across app restarts
 
 #### Important Files/Components
 
 | File | Component | Purpose |
 |------|-----------|---------|
-| `components/AlbumFilter.tsx` | `AlbumFilter` | Dropdown UI component |
 | `hooks/useAlbums.ts` | `useAlbums` | Album fetching and selection logic |
-| `app/(tabs)/index.tsx` | `TabOneScreen` | Album state management |
+| `storage/albumStorage.ts` | `loadSelectedAlbumId()`, `saveSelectedAlbumId()` | Persistence |
+| `app/(tabs)/index.tsx` | `TabOneScreen` | Album state integration |
 
 #### How It Works Internally
 
 1. **Album Fetching:**
    - `MediaLibrary.getAlbumsAsync()` retrieves all albums
    - Smart albums (like "Favorites", "Selfies") included
-   - Albums sorted and filtered for duplicates
+   - Preferred albums (Camera, Screenshots) shown first
 
 2. **Selection Persistence:**
    - Selected album ID saved to AsyncStorage
@@ -261,41 +753,35 @@ Allows users to select specific photo albums to review instead of their entire g
 
 #### How to Edit/Customize
 
-**Change Filter Options:**
+**Change Preferred Albums:**
 ```typescript
 // hooks/useAlbums.ts
-const options = [
-  { id: null, title: "All Photos", count: totalCount },
-  { id: "album-id", title: "Custom Album", count: 50 },
-];
+const PREFERRED_ALBUM_TITLES = ["Camera", "Screenshots", "WhatsApp"];
 ```
 
-**Modify Dropdown Styling:**
+**Change Max Albums Shown:**
 ```typescript
-// components/AlbumFilter.tsx
-const styles = StyleSheet.create({
-  dropdown: {
-    backgroundColor: "white",
-    borderRadius: 12,
-    // Add custom styles
-  },
-});
+// hooks/useAlbums.ts
+for (const album of albums.slice(0, 5)) { // Change 5 to desired number
 ```
 
 #### Code Sections Controlling Feature
 
-- **Album Fetching:** `hooks/useAlbums.ts` lines 1-100
-- **UI Component:** `components/AlbumFilter.tsx`
-- **Integration:** `app/(tabs)/index.tsx` lines 54-62
+- **Album Fetching:** `hooks/useAlbums.ts` lines 68-101
+- **Filter Options Builder:** `hooks/useAlbums.ts` lines 25-47
+- **Storage:** `storage/albumStorage.ts`
+- **Integration:** `app/(tabs)/index.tsx` lines 42-50
 
 ---
 
 ### Feature 3: Trash Management
 
 #### What It Does
+
 Temporarily stores trashed photos before permanent deletion, allowing users to undo mistakes.
 
 #### User Flow
+
 1. User swipes photo left → Photo enters trash queue
 2. User can tap undo button → Photo returns to review queue
 3. User navigates to Trash tab → Sees all trashed photos
@@ -308,7 +794,7 @@ Temporarily stores trashed photos before permanent deletion, allowing users to u
 |------|-----------|---------|
 | `app/(tabs)/trash.tsx` | `TrashScreen` | Trash management UI |
 | `context/AppStateContext.tsx` | `undoTrash()`, `deleteAllTrash()` | Trash state operations |
-| `components/EmptyState.tsx` | `EmptyState` | Empty trash placeholder |
+| `components/common/EmptyState.tsx` | `EmptyState` | Empty trash placeholder |
 
 #### How It Works Internally
 
@@ -335,34 +821,26 @@ Temporarily stores trashed photos before permanent deletion, allowing users to u
 
 #### How to Edit/Customize
 
-**Change Delete Button Color:**
-```typescript
-// app/(tabs)/trash.tsx
-const styles = StyleSheet.create({
-  deleteButton: {
-    backgroundColor: "#f14de1", // Change to your color
-  },
-});
-```
-
-**Add Confirmation Dialog:**
-```typescript
-// Already implemented in trash.tsx lines 35-58
-// Modify the Alert.alert configuration
-```
-
 **Change Grid Layout:**
 ```typescript
 // app/(tabs)/trash.tsx
-const GRID_COLUMNS = 3; // Change to 2 or 4
-const GRID_GAP = 8; // Adjust spacing
+const GRID_COLUMNS = 3;  // Change to 2 or 4
+const GRID_GAP = 8;      // Adjust spacing
+```
+
+**Change Delete Button Color:**
+```typescript
+// app/(tabs)/trash.tsx
+deleteButton: {
+  backgroundColor: Colors.accent.trash, // Change color
+}
 ```
 
 #### Code Sections Controlling Feature
 
-- **Trash Screen:** `app/(tabs)/trash.tsx` lines 31-129
-- **Delete Logic:** `context/AppStateContext.tsx` lines 100-132
-- **Undo Logic:** `context/AppStateContext.tsx` lines 90-98
+- **Trash Screen:** `app/(tabs)/trash.tsx` lines 36-140
+- **Delete Logic:** `context/AppStateContext.tsx` lines 130-177
+- **Undo Logic:** `context/AppStateContext.tsx` lines 94-102
 
 #### Common Problems and Fixes
 
@@ -377,42 +855,50 @@ const GRID_GAP = 8; // Adjust spacing
 ### Feature 4: Session Statistics
 
 #### What It Does
+
 Tracks and displays user progress during photo review sessions, including photos reviewed, kept, trashed, and space freed.
 
 #### User Flow
+
 1. User reviews photos → Stats update in real-time
 2. User navigates to Stats tab → Sees detailed breakdown
 3. User can reset session → All stats cleared
 4. Stats persist across app restarts
+
+#### Statistics Tracked
+
+- **reviewedCount:** Total photos reviewed (kept + trash + deleted)
+- **keptCount:** Number of kept photo IDs
+- **trashCount:** Number of photos in trash queue
+- **deletedCount:** Permanently deleted photos
+- **freedBytesTotal:** Cumulative bytes freed
+- **pendingTrashBytes:** Bytes in trash queue
 
 #### Important Files/Components
 
 | File | Component | Purpose |
 |------|-----------|---------|
 | `app/(tabs)/stats.tsx` | `StatsScreen` | Statistics display |
-| `components/SessionProgress.tsx` | `SessionProgress` | Progress bar component |
+| `components/common/SessionProgress.tsx` | `SessionProgress` | Progress bar component |
 | `context/AppStateContext.tsx` | State variables | Stats calculation and storage |
 | `utils/formatBytes.ts` | `formatBytes()` | Byte size formatting |
 
 #### How It Works Internally
 
 1. **Stats Tracking:**
-   - `reviewedCount` = kept + trash + deleted
-   - `keptCount` = Number of kept photo IDs
-   - `trashCount` = Number of photos in trash queue
-   - `deletedCount` = Permanently deleted photos
-   - `freedBytesTotal` = Cumulative bytes freed
-   - `pendingTrashBytes` = Bytes in trash queue
+   - All stats stored in `PersistedAppState` type
+   - Updated via context methods
+   - Persisted to AsyncStorage automatically
 
-2. **Persistence:**
+2. **Progress Calculation:**
+   - `reviewedCount` = keptCount + trashCount + deletedCount
+   - `SessionProgress` shows reviewed vs total count
+   - Updates in real-time as photos are reviewed
+
+3. **Persistence:**
    - All stats saved to AsyncStorage via `saveAppState()`
    - Loaded on app startup via `loadAppState()`
    - Survives app restarts and updates
-
-3. **Progress Calculation:**
-   - `SessionProgress` shows reviewed vs total count
-   - Updates in real-time as photos are reviewed
-   - Visual progress bar with percentage
 
 #### How to Edit/Customize
 
@@ -431,26 +917,22 @@ const [newStat, setNewStat] = useState(0);
 <StatRow label="New Stat" value={String(newStat)} />
 ```
 
-**Change Progress Bar Colors:**
-```typescript
-// components/SessionProgress.tsx
-// Modify gradient or color props
-```
-
 #### Code Sections Controlling Feature
 
-- **Stats Screen:** `app/(tabs)/stats.tsx` lines 34-105
-- **Progress Component:** `components/SessionProgress.tsx`
-- **State Management:** `context/AppStateContext.tsx` lines 138-148
+- **Stats Screen:** `app/(tabs)/stats.tsx` lines 37-172
+- **Progress Component:** `components/common/SessionProgress.tsx`
+- **State Management:** `context/AppStateContext.tsx` lines 190-193
 
 ---
 
 ### Feature 5: Permission Management
 
 #### What It Does
+
 Handles photo library permissions, requests access when needed, and gracefully handles denied permissions.
 
 #### User Flow
+
 1. User opens app → Permission screen displays
 2. User taps "Grant Permission" → System dialog appears
 3. User grants permission → Photos load
@@ -461,7 +943,7 @@ Handles photo library permissions, requests access when needed, and gracefully h
 
 | File | Component | Purpose |
 |------|-----------|---------|
-| `components/PermissionScreen.tsx` | `PermissionScreen` | Permission request UI |
+| `components/common/PermissionScreen.tsx` | `PermissionScreen` | Permission request UI |
 | `hooks/useGalleryPhotos.ts` | `useGalleryPhotos` | Permission checking logic |
 | `app.json` | Plugin config | Permission descriptions |
 
@@ -469,23 +951,18 @@ Handles photo library permissions, requests access when needed, and gracefully h
 
 1. **Permission Check:**
    - `MediaLibrary.getPermissionsAsync()` checks current status
+   - Uses granular permissions (Android 13+)
    - Returns `{ granted, canAskAgain, status }`
-   - Stored in component state
 
 2. **Permission Request:**
    - `MediaLibrary.requestPermissionsAsync()` shows system dialog
-   - Uses granular permissions (Android 13+)
+   - Requests only `photo` permission
    - Handles "don't ask again" scenario
 
 3. **Foreground Recheck:**
    - `AppState.addEventListener` listens for app activation
    - Rechecks permissions when app returns from background
    - Updates UI if permissions changed in settings
-
-4. **Granular Permissions (Android 13+):**
-   - Requests only `photo` permission
-   - Configured in `app.json` plugin settings
-   - More privacy-friendly than full media access
 
 #### How to Edit/Customize
 
@@ -503,407 +980,558 @@ Handles photo library permissions, requests access when needed, and gracefully h
 ]
 ```
 
-**Modify Permission Screen UI:**
-```typescript
-// components/PermissionScreen.tsx
-// Edit the JSX to change layout, colors, or text
-```
-
 #### Code Sections Controlling Feature
 
-- **Permission Hook:** `hooks/useGalleryPhotos.ts` lines 80-107
-- **Permission UI:** `components/PermissionScreen.tsx`
+- **Permission Hook:** `hooks/useGalleryPhotos.ts` lines 82-109
+- **Permission UI:** `components/common/PermissionScreen.tsx`
 - **App Config:** `app.json` lines 46-56
 
 ---
 
-## Main UI Editing Guide
+### Feature 6: Home Screen Hub
 
-### Home Screen (Swipe Screen)
+#### What It Does
 
-**File:** `app/(tabs)/index.tsx`
+Provides a central hub for different ways to review and organize photos.
 
-#### What You Can Change
+#### User Flow
 
-**App Title:**
+1. User opens app → Home screen displays
+2. User sees various photo collection cards
+3. Taps card to navigate to specific review mode
+4. Each card shows preview of photos
+
+#### Card Types
+
+1. **On This Day:** Photos from this day in previous years
+2. **Random Photos:** Random selection for quick review
+3. **Duplicates:** Find and clean duplicates (placeholder)
+4. **Browse by Month:** Review photos by month
+5. **Categories:** Browse by photo type (Videos, Screenshots, etc.)
+
+#### Important Files/Components
+
+| File | Component | Purpose |
+|------|-----------|---------|
+| `app/(tabs)/home.tsx` | `HomeScreen` | Home screen hub |
+| `hooks/useHomePhotos.ts` | `useHomePhotos` | Home screen photo data |
+| `constants/translations.ts` | Translation keys | i18n support |
+
+#### How It Works Internally
+
+1. **Photo Fetching:**
+   - `useHomePhotos` hook fetches photos for each section
+   - Filters and groups photos by date/category
+   - Returns photo URIs for display
+
+2. **Navigation:**
+   - Each card has `onPress` handler
+   - Navigates to appropriate screen with photo IDs
+   - Uses router params to pass photo IDs
+
+#### Code Sections
+
+- **Header:** Lines 38-55
+- **On This Day Card:** Lines 59-89
+- **Random Photos Card:** Lines 92-119
+- **Duplicates Card:** Lines 122-150
+- **Browse by Month:** Lines 153-167
+- **Categories Section:** Lines 170-206
+
+---
+
+### Feature 7: Category/Month Browser
+
+#### What It Does
+
+Allows users to browse photos by month or category.
+
+#### User Flow
+
+1. User taps "Browse by Month" or category from Home
+2. Category screen displays grid of months/categories
+3. User taps month/category
+4. Navigates to swipe screen with filtered photos
+
+#### Important Files/Components
+
+| File | Component | Purpose |
+|------|-----------|---------|
+| `app/(tabs)/category.tsx` | `CategoryScreen` | Category/Month browser |
+| `hooks/useHomePhotos.ts` | `useHomePhotos` | Photo data and grouping |
+
+#### How It Works Internally
+
+1. **Month Data:**
+   - Currently uses placeholder data
+   - Should be connected to real photo metadata
+   - Groups photos by month with counts
+
+2. **Navigation:**
+   - Tapping month navigates to swipe screen
+   - Passes photo IDs as params
+   - Swipe screen filters to show only those photos
+
+#### Code Sections
+
+- **Month Grid:** Lines 79-95
+- **Navigation Handler:** Lines 37-43
+
+**Note:** This feature is partially implemented with placeholder data.
+
+---
+
+### Feature 8: Invite/Referral System
+
+#### What It Does
+
+Allows users to invite friends and earn rewards.
+
+#### User Flow
+
+1. User navigates to Invite screen
+2. Views referral code
+3. Can copy code or share invite
+4. Views reward tiers
+
+#### Important Files/Components
+
+| File | Component | Purpose |
+|------|-----------|---------|
+| `app/(tabs)/invite.tsx` | `InviteScreen` | Invite/referral UI |
+| `constants/translations.ts` | Translation keys | i18n support |
+
+#### Current State
+
+**Mostly UI placeholder.** Copy, share, and redeem functions are not implemented.
+
+#### Code Sections
+
+- **Referral Code Card:** Lines 50-58
+- **Rewards List:** Lines 63-102
+- **Action Buttons:** Lines 106-115
+
+---
+
+## State Management
+
+### AppStateContext
+
+**File:** `context/AppStateContext.tsx`  
+**Purpose:** Global app state management with persistence
+
+#### State Variables
+
 ```typescript
-// Line 136
-<Text style={styles.appTitle}>Farz</Text>
-// Change to your app name
+{
+  isHydrated: boolean;              // State loaded from storage
+  keptPhotoIds: string[];           // Photos user kept
+  trashQueue: GalleryPhoto[];       // Photos in trash
+  deletedCount: number;             // Permanently deleted count
+  freedBytesTotal: number;          // Total bytes freed
+  keptCount: number;                // Derived: keptPhotoIds.length
+  trashCount: number;               // Derived: trashQueue.length
+  reviewedCount: number;            // Derived: kept + trash + deleted
+  pendingTrashBytes: number;        // Derived: sum of trash queue bytes
+  excludedPhotoIds: Set<string>;    // Photos to exclude from review
+  lastAction: { photo, action } | null; // For undo functionality
+}
 ```
 
-**Header Layout:**
+#### State Methods
+
 ```typescript
-// Lines 211-218
-const styles = StyleSheet.create({
-  header: {
-    width: "100%",
-    alignItems: "center",
-    justifyContent: "space-between", // Change alignment
-    flexDirection: "row",
-    paddingHorizontal: 20,  // Adjust horizontal padding
-    marginTop: 10,          // Adjust top margin
-  },
-});
+// Photo actions
+keepPhoto: (photo: GalleryPhoto) => void;
+trashPhoto: (photo: GalleryPhoto) => void;
+undoTrash: (photoId: string) => void;
+undoLastAction: () => void;
+
+// Bulk actions
+deleteAllTrash: () => Promise<{ success: boolean; message?: string }>;
+resetSession: () => Promise<void>;
 ```
 
-**Background Color:**
+#### How to Use
+
 ```typescript
-// Line 204
-backgroundColor: BG_COLOR,
-// Change BG_COLOR in constants/constants.ts
-```
+import { useAppState } from "@/context/AppStateContext";
 
-### Navigation
+function MyComponent() {
+  const {
+    keptPhotoIds,
+    trashQueue,
+    keepPhoto,
+    trashPhoto,
+    undoTrash,
+    deleteAllTrash,
+  } = useAppState();
 
-**File:** `app/(tabs)/_layout.tsx`
-
-#### Tab Bar Configuration
-
-**Change Tab Order:**
-```typescript
-// Lines 17-54
-<Tabs.Screen name="index" ... />   // First tab
-<Tabs.Screen name="trash" ... />   // Second tab
-<Tabs.Screen name="stats" ... />   // Third tab
-// Reorder or add new tabs here
-```
-
-**Change Tab Icons:**
-```typescript
-// Lines 21-26
-tabBarIcon: ({ color, focused }) =>
-  !focused ? (
-    <Octicons name="home" size={24} color={color} />
-  ) : (
-    <Octicons name="home-fill" size={24} color="black" />
-  ),
-// Replace with any icon from @expo/vector-icons or lucide-react-native
-```
-
-**Hide Tab Bar on Specific Screens:**
-```typescript
-// In any screen file
-<Tabs.Screen
-  name="index"
-  options={{
-    tabBarStyle: { display: 'none' } // Hide tab bar
-  }}
-/>
-```
-
-### Buttons
-
-**File:** Various component files
-
-#### Delete Button (Trash Screen)
-```typescript
-// app/(tabs)/trash.tsx lines 189-202
-const styles = StyleSheet.create({
-  deleteButton: {
-    backgroundColor: "#f14de1",  // Button color
-    paddingVertical: 16,         // Vertical padding
-    borderRadius: 14,            // Corner radius
-    alignItems: "center",        // Center horizontally
-  },
-  deleteButtonText: {
-    fontFamily: "Goldman-Bold",  // Font family
-    fontSize: 18,                // Text size
-    color: "white",              // Text color
-  },
-});
-```
-
-**Reset Button (Stats Screen)**
-```typescript
-// app/(tabs)/stats.tsx lines 150-165
-resetButton: {
-  backgroundColor: "white",
-  borderRadius: 14,
-  paddingVertical: 14,
-  alignItems: "center",
-  borderWidth: 1,
-  borderColor: "#f14de1",  // Border color
-},
-```
-
-### Colors and Themes
-
-**File:** `constants/constants.ts` and `constants/Colors.ts`
-
-#### Primary Colors
-```typescript
-// constants/constants.ts
-export const TEXT_COLOR = "#464343ff";  // Main text color
-export const BG_COLOR = "#edf2f5";      // Background color
-export const GREEN = "#bdf14d";         // Success/keep color
-
-// Additional colors used
-const DELETE_COLOR = "#f14de1";  // Delete/trash color (in CardItem.tsx)
-```
-
-#### How to Change Theme
-
-**Dark Mode Support:**
-```typescript
-// Use color scheme detection
-import { useColorScheme } from 'react-native';
-
-const colorScheme = useColorScheme();
-const bgColor = colorScheme === 'dark' ? '#000000' : BG_COLOR;
-```
-
-**Create Color Palette:**
-```typescript
-// constants/Colors.ts
-export const Colors = {
-  light: {
-    primary: '#bdf14d',
-    background: '#edf2f5',
-    text: '#464343ff',
-  },
-  dark: {
-    primary: '#bdf14d',
-    background: '#1a1a1a',
-    text: '#ffffff',
-  },
-};
-```
-
-### Fonts
-
-**File:** Various component files
-
-#### Current Fonts
-```typescript
-// App uses "Goldman" font family
-fontFamily: "Goldman-Bold"    // Bold text
-fontFamily: "Goldman-Regular" // Regular text
-```
-
-#### How to Change Fonts
-
-**1. Add Font to Project:**
-```bash
-# Place font files in assets/fonts/
-# Supported formats: .ttf, .otf
-```
-
-**2. Load Font in app:**
-```typescript
-// app/_layout.tsx or app/index.tsx
-import { useFonts } from 'expo-font';
-import { Goldman_400Regular, Goldman_700Bold } from './assets/fonts/Goldman';
-
-const [fontsLoaded] = useFonts({
-  'Goldman-Regular': Goldman_400Regular,
-  'Goldman-Bold': Goldman_700Bold,
-});
-```
-
-**3. Use Custom Font:**
-```typescript
-// Any component
-const styles = StyleSheet.create({
-  text: {
-    fontFamily: "YourFont-Bold",
-    fontSize: 16,
-  },
-});
-```
-
-### Animations
-
-**File:** `components/CardItem.tsx` and `constants/constants.ts`
-
-#### Spring Animation Configuration
-```typescript
-// constants/constants.ts
-export const SPRING_CONFIG = { 
-  damping: 60,    // Adjust for more/less bounce
-  stiffness: 1000 // Adjust for faster/slower animation
-};
-```
-
-**Change Card Animation Speed:**
-```typescript
-// Higher damping = less oscillation
-// Higher stiffness = faster movement
-SPRING_CONFIG = { damping: 80, stiffness: 1200 }; // Snappier
-SPRING_CONFIG = { damping: 40, stiffness: 800 };  // More bouncy
-```
-
-**Background Color Transition:**
-```typescript
-// app/(tabs)/index.tsx lines 117-124
-const stylesReanimated = useAnimatedStyle(() => {
-  return {
-    backgroundColor: withTiming(
-      stats[activeIndex === 2 ? 0 : activeIndex + 1].color,
-      { duration: 250 } // Change transition speed
-    ),
+  const handleKeep = (photo) => {
+    keepPhoto(photo);
   };
+
+  const handleTrash = (photo) => {
+    trashPhoto(photo);
+  };
+}
+```
+
+#### Persistence
+
+- State automatically saved to AsyncStorage on every change
+- Loaded on app startup
+- Version migration support (v1 → v2)
+
+---
+
+## Design System
+
+### Overview
+
+Farz uses a comprehensive design system for consistency across the app. The design system is located in the `constants/` directory.
+
+### Using the Design System
+
+**Import design system constants:**
+```typescript
+import { Colors, Spacing, Typography, Shadows } from "@/constants/constants";
+```
+
+### Colors
+
+```typescript
+// Theme colors
+Colors.dark.background      // Dark theme background (#1a1a2e)
+Colors.dark.surface         // Dark theme card/surface (#2a2a3e)
+Colors.light.background     // Light theme background
+Colors.light.surface        // Light theme card/surface
+
+// Semantic colors
+Colors.primary.main         // Primary brand color
+Colors.accent.keep          // Success green (#bdf14d)
+Colors.accent.trash         // Delete pink (#f14de1)
+Colors.accent.warning       // Gold warning
+Colors.accent.error         // Error red
+
+// Neutral colors
+Colors.neutral.white
+Colors.neutral.black
+Colors.neutral.gray500
+```
+
+### Spacing
+
+```typescript
+Spacing.xs                  // 4px
+Spacing.sm                  // 8px
+Spacing.md                  // 12px
+Spacing.lg                  // 16px
+Spacing.xl                  // 20px
+Spacing.xxl                 // 24px
+Spacing.xxxl                // 32px
+
+// Border radius
+Spacing.radius.sm           // 8px
+Spacing.radius.md           // 12px
+Spacing.radius.lg           // 16px
+Spacing.radius.xl           // 20px
+Spacing.radius.xxl          // 28px
+
+// Icon sizes
+Spacing.icon.sm             // 20px
+Spacing.icon.md             // 24px
+Spacing.icon.lg             // 26px
+Spacing.icon.xxl            // 32px
+
+// Font sizes
+Spacing.fontSize.sm         // 12px
+Spacing.fontSize.md         // 14px
+Spacing.fontSize.lg         // 16px
+Spacing.fontSize.xl         // 18px
+Spacing.fontSize.xxl        // 20px
+Spacing.fontSize.xxxl       // 24px
+```
+
+### Typography
+
+```typescript
+// Font families
+Typography.fontFamily.regular    // 'Thmanyah-Regular'
+Typography.fontFamily.bold       // 'Thmanyah-Bold'
+Typography.fontFamily.black      // 'Thmanyah-Black'
+
+// Pre-defined styles
+Typography.styles.h1             // Hero text (32px)
+Typography.styles.h2             // Title (24px)
+Typography.styles.h3             // Subtitle (20px)
+Typography.styles.body1          // Large body (16px)
+Typography.styles.body2          // Medium body (14px)
+Typography.styles.button         // Button text
+Typography.styles.caption        // Small text
+```
+
+### Shadows
+
+```typescript
+// Elevation levels
+Shadows.elevation.sm
+Shadows.elevation.md
+Shadows.elevation.lg
+
+// Component shadows
+Shadows.components.card
+Shadows.components.button
+Shadows.components.tabBar
+Shadows.components.modal
+```
+
+### Example: Using Design System
+
+```typescript
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: Colors.dark.surface,
+    borderRadius: Spacing.radius.xl,
+    padding: Spacing.lg,
+    ...Shadows.components.card,
+  },
+  title: {
+    ...Typography.styles.h3,
+    color: Colors.neutral.white,
+  }
 });
 ```
 
-### Cards/Components
+---
 
-**File:** `components/CardItem.tsx`
+## Hooks and Utilities
 
-#### Card Dimensions
+### useGalleryPhotos
+
+**File:** `hooks/useGalleryPhotos.ts`  
+**Purpose:** Fetch photos from device gallery with pagination
+
+#### Usage
+
 ```typescript
-// constants/constants.ts
-export const CARD_WIDTH = width - SPACING * 4;  // Card width
-export const CARD_HEIGHT = CARD_WIDTH * 1.2;    // Card height (aspect ratio)
-```
+import { useGalleryPhotos } from "@/hooks/useGalleryPhotos";
 
-**Change Card Aspect Ratio:**
-```typescript
-// For taller cards:
-export const CARD_HEIGHT = CARD_WIDTH * 1.5;
+function MyComponent() {
+  const {
+    photos,
+    totalCount,
+    permission,
+    isLoading,
+    error,
+    requestPermission,
+    loadMore,
+    refresh,
+  } = useGalleryPhotos(albumId);
 
-// For wider cards:
-export const CARD_HEIGHT = CARD_WIDTH * 1.0;
-```
-
-**Card Border and Shadow:**
-```typescript
-// components/CardItem.tsx lines 184-192
-container: {
-  borderRadius: 28,      // Corner roundness
-  borderWidth: 12,       // White border thickness
-  borderColor: "white",  // Border color
-  backgroundColor: "white",
-  // Add shadow for depth:
-  shadowColor: "#000",
-  shadowOffset: { width: 0, height: 4 },
-  shadowOpacity: 0.3,
-  shadowRadius: 8,
-  elevation: 8,  // Android shadow
-},
-```
-
-**Stack Effect:**
-```typescript
-// components/CardItem.tsx lines 100-112
-let scale = 1;
-if (index > 0) {
-  const baseScale = index === 1 ? 0.96 : 0.92; // Card size reduction
-  scale = baseScale + dragProgress * (1 - baseScale) * 0.5;
-}
-// Adjust baseScale values for more/less dramatic stack effect
-```
-
-### Icons
-
-**File:** Various component files
-
-#### Current Icon Libraries
-```typescript
-// Lucide icons (preferred)
-import { Check, Images, Trash2, Undo2, RefreshCw, PartyPopper } from 'lucide-react-native';
-
-// Expo vector icons
-import { Octicons } from '@expo/vector-icons';
-```
-
-**Change Icon:**
-```typescript
-// Example: Change home icon
-import { Home } from 'lucide-react-native';
-
-<Home color={color} size={24} />
-```
-
-**Icon Sizes:**
-```typescript
-// Standard sizes used
-size={16}  // Small icons (undo button)
-size={20}  // Medium icons (stats)
-size={24}  // Standard icons (tab bar)
-size={26}  // Large icons (active tab)
-size={32}  // Overlay text icons
-```
-
-### Layout Spacing
-
-**File:** `constants/constants.ts`
-
-#### Spacing Constants
-```typescript
-export const SPACING = 20;  // Base spacing unit (used throughout app)
-export const TABBAR_WIDTH = width * 0.75;  // Tab bar width
-export const TAB_ITEM_SIZE = 60;  // Tab icon size
-```
-
-**Change Global Spacing:**
-```typescript
-// Increase all spacing
-export const SPACING = 24;
-
-// Decrease all spacing
-export const SPACING = 16;
-```
-
-**Card Grid Spacing (Trash Screen):**
-```typescript
-// app/(tabs)/trash.tsx
-const GRID_GAP = 8;      // Space between cards
-const GRID_COLUMNS = 3;  // Number of columns
-```
-
-**Screen Padding:**
-```typescript
-// Most screens use
-paddingHorizontal: SPACING,  // Left/right padding
-paddingTop: 10,               // Top padding
-gap: 20,                      // Element spacing
-```
-
-### Localization/Text
-
-**Current State:** App uses hardcoded English strings
-
-**To Add Localization:**
-
-**1. Install i18n library:**
-```bash
-npm install i18n-js
-```
-
-**2. Create translation files:**
-```typescript
-// locales/en.json
-{
-  "app.title": "Farz",
-  "trash.title": "Trash",
-  "stats.title": "Session Stats",
-  "delete.confirm": "Delete all photos?"
-}
-
-// locales/es.json
-{
-  "app.title": "Farz",
-  "trash.title": "Papelera",
-  "stats.title": "Estadísticas"
+  // photos: GalleryPhoto[] - Array of photos
+  // totalCount: number - Total photos in gallery
+  // permission: PermissionResponse - Current permission status
+  // isLoading: boolean - Loading state
+  // error: string | null - Error message
+  // requestPermission: () => Promise<PermissionResponse>
+  // loadMore: () => Promise<void> - Load next page
+  // refresh: () => Promise<void> - Refresh photos
 }
 ```
 
-**3. Use in components:**
-```typescript
-import i18n from 'i18n-js';
+#### Key Features
 
-<Text>{i18n.t('app.title')}</Text>
+- **Pagination:** Loads 50 photos per page
+- **Permission Handling:** Checks and requests permissions
+- **Album Filtering:** Supports album-specific fetching
+- **Foreground Recheck:** Rechecks permissions on app activation
+- **Error Handling:** Graceful error states
+
+---
+
+### useAlbums
+
+**File:** `hooks/useAlbums.ts`  
+**Purpose:** Fetch and manage album selection
+
+#### Usage
+
+```typescript
+import { useAlbums } from "@/hooks/useAlbums";
+
+function MyComponent() {
+  const {
+    filterOptions,
+    selectedAlbumId,
+    setSelectedAlbumId,
+    isLoading,
+  } = useAlbums(permissionGranted);
+
+  // filterOptions: AlbumOption[] - Available albums
+  // selectedAlbumId: string | null - Currently selected album
+  // setSelectedAlbumId: (id: string | null) => void
+  // isLoading: boolean
+}
 ```
 
-**Quick Text Changes:**
+#### Key Features
+
+- **Album Fetching:** Gets all albums including smart albums
+- **Preferred Albums:** Shows Camera, Screenshots first
+- **Persistence:** Saves selected album to AsyncStorage
+- **Filter Options:** Builds filter dropdown options
+
+---
+
+### useHomePhotos
+
+**File:** `hooks/useHomePhotos.ts`  
+**Purpose:** Fetch and organize photos for home screen
+
+#### Usage
+
 ```typescript
-// Search for text strings in components
-// Example: Change "Review Photos" title
-// components/Cards.tsx line 159
-<Text style={styles.title}>Review Photos</Text>
-// Change to:
-<Text style={styles.title}>Review Your Photos</Text>
+import { useHomePhotos } from "@/hooks/useHomePhotos";
+
+function HomeScreen() {
+  const {
+    photos,
+    loading,
+    categories,
+    monthGroups,
+    getOnThisDayPhotos,
+    getRandomPhotos,
+  } = useHomePhotos();
+
+  // photos: GalleryPhoto[] - All photos
+  // categories: Category[] - Photo categories
+  // monthGroups: MonthGroup[] - Photos grouped by month
+  // getOnThisDayPhotos: () => GalleryPhoto[]
+  // getRandomPhotos: (count: number) => GalleryPhoto[]
+}
+```
+
+---
+
+### useRTL
+
+**File:** `hooks/useRTL.ts`  
+**Purpose:** Right-to-left layout support
+
+#### Usage
+
+```typescript
+import { useRTL } from "@/hooks/useRTL";
+
+function MyComponent() {
+  const { isRTL, direction } = useRTL();
+  
+  // isRTL: boolean - Is current layout RTL
+  // direction: 'rtl' | 'ltr' - Text direction
+}
+```
+
+---
+
+### Utility Functions
+
+#### formatBytes
+
+**File:** `utils/formatBytes.ts`  
+**Purpose:** Format bytes to human-readable string
+
+```typescript
+import { formatBytes } from "@/utils/formatBytes";
+
+formatBytes(1024);        // "1 KB"
+formatBytes(1048576);     // "1 MB"
+formatBytes(1073741824);  // "1 GB"
+```
+
+#### triggerHaptics
+
+**File:** `utils/haptics.ts`  
+**Purpose:** Trigger haptic feedback
+
+```typescript
+import { triggerKeepHaptic, triggerTrashHaptic } from "@/utils/haptics";
+
+triggerKeepHaptic();  // Light haptic for keep action
+triggerTrashHaptic(); // Heavy haptic for trash action
+```
+
+#### prefetchPhotoUris
+
+**File:** `utils/imagePrefetch.ts`  
+**Purpose:** Prefetch images for smooth scrolling
+
+```typescript
+import { prefetchPhotoUris } from "@/utils/imagePrefetch";
+
+prefetchPhotoUris(cards, prefetchAheadCount, startIndex);
+```
+
+---
+
+## Storage and Persistence
+
+### App State Storage
+
+**File:** `storage/appStateStorage.ts`  
+**Purpose:** Persist app state to AsyncStorage
+
+#### Functions
+
+```typescript
+// Load app state
+const state = await loadAppState();
+
+// Save app state
+await saveAppState(state);
+
+// Clear app state
+await clearAppState();
+```
+
+#### Features
+
+- **Version Migration:** Automatically migrates from v1 to v2
+- **Error Handling:** Returns default state on error
+- **Legacy Support:** Reads from old storage key if needed
+
+---
+
+### Album Storage
+
+**File:** `storage/albumStorage.ts`  
+**Purpose:** Persist selected album preference
+
+```typescript
+import { loadSelectedAlbumId, saveSelectedAlbumId } from "@/storage/albumStorage";
+
+// Save selected album
+await saveSelectedAlbumId(albumId);
+
+// Load selected album
+const albumId = await loadSelectedAlbumId();
+```
+
+---
+
+### Onboarding Storage
+
+**File:** `storage/onboardingStorage.ts`  
+**Purpose:** Persist onboarding completion status
+
+```typescript
+import { loadOnboardingCompleted, saveOnboardingCompleted } from "@/storage/onboardingStorage";
+
+// Check if onboarding completed
+const completed = await loadOnboardingCompleted();
+
+// Mark onboarding as completed
+await saveOnboardingCompleted(true);
 ```
 
 ---
@@ -915,12 +1543,10 @@ import i18n from 'i18n-js';
 #### Step-by-Step Process
 
 **1. Plan the Feature**
-```markdown
 - Define feature purpose
 - Identify user flow
 - List required components
 - Determine state changes needed
-```
 
 **2. Create Feature Branch**
 ```bash
@@ -960,18 +1586,12 @@ export default function NewFeature() {
 
 **5. Add Screen (if needed)**
 ```bash
-# Create new tab
+# Create new screen
 app/(tabs)/newfeature.tsx
 
 # Add to navigation
 app/(tabs)/_layout.tsx
-<Tabs.Screen
-  name="newfeature"
-  options={{
-    title: "New Feature",
-    tabBarIcon: ({ color }) => <Icon name="icon" color={color} />
-  }}
-/>
+<Stack.Screen name="newfeature" options={{ title: "New Feature" }} />
 ```
 
 **6. Test Thoroughly**
@@ -1028,25 +1648,7 @@ f. Remove utility functions
 g. Remove from storage
 ```
 
-**4. Example: Removing Trash Feature**
-```bash
-# 1. Remove screen
-rm app/(tabs)/trash.tsx
-
-# 2. Remove from navigation
-# Edit app/(tabs)/_layout.tsx - remove trash tab
-
-# 3. Remove state
-# Edit context/AppStateContext.tsx - remove trashQueue, deleteAllTrash, etc.
-
-# 4. Remove components
-rm components/EmptyState.tsx  # If only used by trash
-
-# 5. Update types
-# Edit types/appState.ts - remove trash-related fields
-```
-
-**5. Test Thoroughly**
+**4. Test Thoroughly**
 ```bash
 # Ensure app still runs
 npm run ios
@@ -1055,10 +1657,10 @@ npm run ios
 # Verify other features still work
 ```
 
-**6. Commit**
+**5. Commit**
 ```bash
 git add .
-git commit -m "feat: remove trash feature"
+git commit -m "feat: remove feature"
 ```
 
 ### How to Temporarily Disable a Feature
@@ -1069,9 +1671,9 @@ git commit -m "feat: remove trash feature"
 ```typescript
 // constants/constants.ts
 export const FEATURE_FLAGS = {
-  TRASH_FEATURE: true,
-  STATS_FEATURE: true,
-  ALBUM_FILTER: true,
+  INVITE_FEATURE: true,
+  CATEGORY_FEATURE: true,
+  DUPLICATES_FEATURE: true,
 } as const;
 ```
 
@@ -1080,8 +1682,8 @@ export const FEATURE_FLAGS = {
 // app/(tabs)/_layout.tsx
 import { FEATURE_FLAGS } from '@/constants/constants';
 
-{FEATURE_FLAGS.TRASH_FEATURE && (
-  <Tabs.Screen name="trash" ... />
+{FEATURE_FLAGS.INVITE_FEATURE && (
+  <Stack.Screen name="invite" ... />
 )}
 ```
 
@@ -1089,12 +1691,12 @@ import { FEATURE_FLAGS } from '@/constants/constants';
 ```typescript
 // To disable:
 export const FEATURE_FLAGS = {
-  TRASH_FEATURE: false,  // Disabled
+  INVITE_FEATURE: false,  // Disabled
 };
 
 // To enable:
 export const FEATURE_FLAGS = {
-  TRASH_FEATURE: true,   // Enabled
+  INVITE_FEATURE: true,   // Enabled
 };
 ```
 
@@ -1103,8 +1705,8 @@ export const FEATURE_FLAGS = {
 ```typescript
 // app/(tabs)/_layout.tsx
 {/*
-<Tabs.Screen
-  name="trash"
+<Stack.Screen
+  name="invite"
   options={{...}}
 />
 */}
@@ -1116,12 +1718,7 @@ export const FEATURE_FLAGS = {
 
 #### Testing Checklist
 
-**1. Unit Tests (if implemented)**
-```bash
-npm test
-```
-
-**2. Manual Testing:**
+**1. Manual Testing:**
 
 **iOS Simulator:**
 ```bash
@@ -1140,7 +1737,7 @@ npm run android
 # Test permissions flow
 ```
 
-**3. Test Scenarios:**
+**2. Test Scenarios:**
 ```markdown
 - [ ] App launches without crashes
 - [ ] Permissions requested correctly
@@ -1151,12 +1748,13 @@ npm run android
 - [ ] Delete all works
 - [ ] Stats update correctly
 - [ ] Reset session works
-- [ ] Album filter works (if multiple albums)
+- [ ] Home screen cards work
+- [ ] Category screen works
 - [ ] App survives background/foreground
 - [ ] State persists after app restart
 ```
 
-**4. Create Test Build:**
+**3. Create Test Build:**
 ```bash
 # Expo build
 eas build --profile development --platform ios
@@ -1165,7 +1763,7 @@ eas build --profile development --platform android
 # Install on physical device for testing
 ```
 
-**5. Beta Testing:**
+**4. Beta Testing:**
 ```bash
 # Upload to TestFlight (iOS)
 eas submit --platform ios
@@ -1210,9 +1808,10 @@ eas submit --platform android
 - Improved error messages
 
 ## Version 1.2.0 (Feature Update)
+- Home screen hub
+- Category browser
+- Invite/referral system
 - Batch delete optimization
-- New stats dashboard
-- Dark mode support
 
 ## Version 2.0.0 (Major Update)
 - Complete UI redesign
@@ -1247,7 +1846,7 @@ git tag -a v2.0.0 -m "Major release: Complete redesign"
 ```bash
 # Before: 1.5.0
 # After: 1.6.0
-git tag -a v1.6.0 -m "feat: Add album filter and batch operations"
+git tag -a v1.6.0 -m "feat: Add home screen hub and category browser"
 ```
 
 #### Increment PATCH (x.y.z) When:
@@ -1351,8 +1950,8 @@ git push --force origin v1.3.0
 ```
 main (production-ready code)
 ├── develop (integration branch)
-│   ├── feature/album-filter
-│   ├── feature/dark-mode
+│   ├── feature/home-screen
+│   ├── feature/category-browser
 │   └── bugfix/permission-error
 ├── release/v1.5.0
 └── hotfix/v1.4.1
@@ -1374,12 +1973,12 @@ main (production-ready code)
 # 1. Start new feature
 git checkout develop
 git pull origin develop
-git checkout -b feature/dark-mode
+git checkout -b feature/home-screen
 
 # 2. Work on feature
 git add .
-git commit -m "feat: add dark mode toggle"
-git push origin feature/dark-mode
+git commit -m "feat: add home screen hub"
+git push origin feature/home-screen
 
 # 3. Create pull request
 # (Merge via GitHub/GitLab UI)
@@ -1417,10 +2016,10 @@ git push origin backup-2026-01-15
 **2. Export Code Archive:**
 ```bash
 # Create zip backup
-git archive --format=zip --prefix=swipeclean-backup/ -o backup.zip HEAD
+git archive --format=zip --prefix=farz-backup/ -o backup.zip HEAD
 
 # Or use tar
-git archive --format=tar --prefix=swipeclean-backup/ | gzip > backup.tar.gz
+git archive --format=tar --prefix=farz-backup/ | gzip > backup.tar.gz
 ```
 
 **3. Backup Database/Storage:**
@@ -1443,10 +2042,13 @@ cp -r storage/ backup/storage-$(date +%Y%m%d)/
 - [x] Swipe cards
 - [x] Trash management
 - [x] Session stats
+- [x] Home screen hub
+- [x] Category browser
 
 ### Known Issues:
-- [ ] Permission error on some devices
-- [ ] Slow loading on large galleries
+- [ ] Invite screen not fully implemented
+- [ ] Duplicates feature placeholder
+- [ ] Settings options not functional
 
 ### Next Steps:
 - Redesign card animations
@@ -1550,7 +2152,7 @@ git push origin main
 unzip backup.zip -d restore/
 
 # Copy to project
-cp -r restore/swipeclean-backup/* .
+cp -r restore/farz-backup/* .
 
 # Commit restore
 git add .
@@ -1662,100 +2264,40 @@ git commit -m "restore: Recover OldComponent from backup"
 
 ## Developer Maintenance Guide
 
-### Folder Structure Explanation
-
-```
-cardsSwiping - Copy/
-│
-├── app/                          # Expo Router screens (file-based routing)
-│   ├── (tabs)/                   # Tab screens (wrapped in tab navigator)
-│   │   ├── _layout.tsx          # Tab bar configuration
-│   │   ├── index.tsx            # Home tab (swipe screen)
-│   │   ├── trash.tsx            # Trash tab
-│   │   └── stats.tsx            # Stats tab
-│   ├── _layout.tsx              # Root layout (providers, fonts)
-│   ├── +html.tsx                # HTML entry for web
-│   └── +not-found.tsx           # 404 page
-│
-├── components/                   # Reusable UI components
-│   ├── Cards.tsx                 # Card stack container
-│   ├── CardItem.tsx              # Individual card
-│   ├── BadgeItem.tsx             # Stats badge
-│   ├── AlbumFilter.tsx           # Album dropdown
-│   ├── EmptyState.tsx            # Empty state placeholder
-│   ├── Footer.tsx                # Footer component
-│   ├── PermissionScreen.tsx      # Permission request UI
-│   ├── SessionProgress.tsx       # Progress bar
-│   ├── SessionSummary.tsx        # Summary modal
-│   └── tabbar/                   # Custom tab bar
-│       └── CustomTabBar.tsx
-│
-├── context/                      # React Context (global state)
-│   └── AppStateContext.tsx       # Main app state provider
-│
-├── hooks/                        # Custom React hooks
-│   ├── useAlbums.ts              # Album fetching logic
-│   └── useGalleryPhotos.ts       # Photo fetching & permissions
-│
-├── storage/                      # Persistence layer
-│   ├── appStateStorage.ts        # App state (AsyncStorage)
-│   ├── albumStorage.ts           # Album preferences
-│   └── onboardingStorage.ts      # Onboarding state
-│
-├── types/                        # TypeScript type definitions
-│   ├── appState.ts               # App state types
-│   ├── media.ts                  # Media types
-│   └── types.ts                  # General types
-│
-├── utils/                        # Utility functions
-│   ├── formatBytes.ts            # Format bytes to human-readable
-│   ├── haptics.ts                # Haptic feedback triggers
-│   └── imagePrefetch.ts          # Image preloading
-│
-├── constants/                    # App-wide constants
-│   ├── constants.ts              # UI constants
-│   └── Colors.ts                 # Color definitions
-│
-├── assets/                       # Static assets
-│   ├── fonts/                    # Custom fonts (Goldman)
-│   └── images/                   # App icons, splash, etc.
-│
-├── app.json                      # Expo configuration
-├── package.json                  # Dependencies & scripts
-├── tsconfig.json                 # TypeScript configuration
-├── eas.json                       # EAS build configuration
-└── .gitignore                    # Git ignore rules
-```
-
 ### Important Configuration Files
 
 #### app.json
+
 **Purpose:** Expo app configuration  
 **Key Sections:**
 ```json
 {
   "expo": {
-    "name": "Farz",              // App name
-    "version": "1.4.0",                // App version
-    "slug": "swipe-clean",             // URL slug
+    "name": "Farz",
+    "version": "1.4.0",
+    "slug": "swipe-clean",
     "ios": {
       "bundleIdentifier": "com.swipeclean.app",
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "Permission message"
+        "NSPhotoLibraryUsageDescription": "Farz needs access to your photos to help you clean up your gallery."
       }
     },
     "android": {
-      "package": "com.swipeclean.app",
+      "package": "com.farz.app",
+      "supportsRTL": true,
       "permissions": [
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_MEDIA_IMAGES"
       ]
     },
     "plugins": [
-      ["expo-media-library", {
-        "photosPermission": "Permission message",
-        "granularPermissions": ["photo"]
-      }]
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Farz needs access to your photos to help you clean up your gallery.",
+          "granularPermissions": ["photo"]
+        }
+      ]
     ]
   }
 }
@@ -1768,19 +2310,20 @@ cardsSwiping - Copy/
 - Updating bundle identifier
 
 #### package.json
+
 **Purpose:** Dependencies and scripts  
 **Key Sections:**
 ```json
 {
-  "version": "1.4.0",              // Match app.json version
+  "version": "1.4.0",
   "scripts": {
-    "start": "expo start",         // Start dev server
-    "android": "expo run:android", // Run on Android
-    "ios": "expo run:ios"          // Run on iOS
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios"
   },
   "dependencies": {
-    "expo": "~54.0.12",            // Expo SDK version
-    "react-native": "0.81.5"       // React Native version
+    "expo": "~54.0.12",
+    "react-native": "0.81.5"
   }
 }
 ```
@@ -1791,14 +2334,15 @@ cardsSwiping - Copy/
 - Adding npm scripts
 
 #### tsconfig.json
+
 **Purpose:** TypeScript configuration  
 **Key Settings:**
 ```json
 {
   "compilerOptions": {
-    "strict": true,                // Enable strict type checking
+    "strict": true,
     "paths": {
-      "@/*": ["./*"]              // Path alias for imports
+      "@/*": ["./*"]
     }
   }
 }
@@ -1808,43 +2352,6 @@ cardsSwiping - Copy/
 - Adding path aliases
 - Changing TypeScript strictness
 - Updating compiler options
-
-### Environment Variables
-
-**Current Setup:** No environment variables (all config in app.json)
-
-**To Add Environment Variables:**
-
-**1. Install expo-constants:**
-```bash
-npm install expo-constants
-```
-
-**2. Create .env file:**
-```bash
-# .env
-API_URL=https://api.example.com
-ANALYTICS_KEY=abc123
-```
-
-**3. Configure in app.json:**
-```json
-{
-  "expo": {
-    "extra": {
-      "apiUrl": "https://api.example.com",
-      "analyticsKey": "abc123"
-    }
-  }
-}
-```
-
-**4. Use in code:**
-```typescript
-import Constants from 'expo-constants';
-
-const apiUrl = Constants.expoConfig?.extra?.apiUrl;
-```
 
 ### Dependencies Management
 
@@ -2020,12 +2527,6 @@ npm install -g react-devtools
 react-devtools
 ```
 
-**Flipper (React Native):**
-```bash
-# Install Flipper app
-# Automatically connects in debug mode
-```
-
 #### 3. Debug Permissions
 
 ```typescript
@@ -2051,16 +2552,7 @@ console.log('Trash count:', trashCount);
 console.log('Kept photos:', keptPhotoIds);
 ```
 
-#### 5. Debug Network Requests
-
-```typescript
-// Log API calls
-console.log('Fetching photos from:', apiUrl);
-const response = await fetch(apiUrl);
-console.log('Response:', response);
-```
-
-#### 6. Performance Debugging
+#### 5. Performance Debugging
 
 **React DevTools Profiler:**
 ```bash
@@ -2075,7 +2567,7 @@ console.log('Response:', response);
 # Profile UI thread
 ```
 
-#### 7. Error Boundaries
+#### 6. Error Boundaries
 
 ```typescript
 // components/ErrorBoundary.tsx
@@ -2138,12 +2630,14 @@ npm run ios -- -- simulator="iPhone 15"  # Specific simulator
 
 ```typescript
 // constants/constants.ts
-SPACING = 20                  // Base spacing
-CARD_WIDTH = width - 80       // Card width
-CARD_HEIGHT = CARD_WIDTH * 1.2 // Card height
-SWIPE_THRESHOLD = 100         // Swipe distance
-SWIPE_VELOCITY_THRESHOLD = 800 // Swipe speed
+SPACING = Spacing.xl                    // Base spacing (20px)
+CARD_WIDTH = width - Spacing.lg * 2     // Card width
+CARD_HEIGHT = height * 0.72             // Card height
+SWIPE_THRESHOLD = Spacing.icon.xxl       // Swipe distance (32px)
+SWIPE_VELOCITY_THRESHOLD = 800           // Swipe speed
 SPRING_CONFIG = { damping: 60, stiffness: 1000 } // Animation
+MAX_VISIBLE_STACK = 4                   // Max visible cards
+PREFETCH_AHEAD_COUNT = 3                // Images to prefetch
 ```
 
 ### Key State Variables
@@ -2155,6 +2649,7 @@ trashQueue: GalleryPhoto[]    // Photos in trash
 deletedCount: number          // Permanently deleted count
 freedBytesTotal: number       // Total bytes freed
 reviewedCount: number         // Total photos reviewed
+lastAction: { photo, action } | null // For undo
 ```
 
 ---
@@ -2183,6 +2678,112 @@ reviewedCount: number         // Total photos reviewed
 - Add comments for complex logic
 - Keep components small and focused
 - Use hooks for reusable logic
+- Use design system constants (Colors, Spacing, Typography, Shadows)
+
+---
+
+## Troubleshooting
+
+### Common Issues
+
+**Issue: Photos not loading**
+- Check permissions are granted
+- Verify MediaLibrary is configured in app.json
+- Check console for error messages
+- Try refreshing the gallery
+
+**Issue: Swipe gestures not working**
+- Ensure GestureHandlerRootView wraps the app
+- Check that only top card (index 0) is interactive
+- Verify SWIPE_THRESHOLD is not too high
+
+**Issue: State not persisting**
+- Check AsyncStorage is properly configured
+- Verify state is being saved (check useEffect dependencies)
+- Check for errors in saveAppState
+
+**Issue: Animations choppy**
+- Reduce MAX_VISIBLE_STACK
+- Decrease PREFETCH_AHEAD_COUNT
+- Move heavy computations out of worklets
+- Check for unnecessary re-renders
+
+**Issue: Delete not working**
+- Check write permissions are granted
+- Verify photo IDs are correct
+- Check MediaLibrary.deleteAssetsAsync is working
+
+---
+
+## Critical Fixes Applied (2026-08-29)
+
+### Security Fixes
+
+**1. Removed Deprecated Android Permissions**
+- **File:** `app.json`
+- **Change:** Removed `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` permissions
+- **Reason:** These are deprecated on Android 13+ and cause redundant permission dialogs
+- **Impact:** Cleaner permission flow on modern Android devices
+
+**2. Fixed deleteAssetsAsync Result Handling**
+- **File:** `context/AppStateContext.tsx` (line 155)
+- **Before:** `if (!deleted)` - checked array as boolean (always truthy)
+- **After:** `const allDeleted = Array.isArray(deleted) ? deleted.every(Boolean) : Boolean(deleted); if (!allDeleted)`
+- **Impact:** Delete failures are now properly detected and reported to users
+
+### Data Integrity Fixes
+
+**3. Removed Fake File Sizes**
+- **File:** `hooks/useHomePhotos.ts` (line 55)
+- **Before:** `fileSize: asset.mediaSubtypes?.includes("high" as any) ? 500000 : 200000`
+- **After:** `fileSize: asset.fileSize`
+- **Impact:** Space freed statistics now show accurate values instead of fabricated numbers
+
+**4. Added State Size Limits**
+- **File:** `types/appState.ts` and `context/AppStateContext.tsx`
+- **Added:** `MAX_TRASH_QUEUE_SIZE = 500` and `MAX_KEPT_PHOTO_IDS_SIZE = 500`
+- **Impact:** Prevents AsyncStorage from hitting size limits and crashing on long sessions
+
+**5. Fixed JSON Parse Error Handling**
+- **File:** `storage/appStateStorage.ts` (line 48)
+- **Before:** Silent fallback to default state on parse failure
+- **After:** Logs error with storage key before falling back
+- **Impact:** Data corruption can now be diagnosed via console logs
+
+### Bug Fixes
+
+**6. Fixed Album Change Pagination Race Condition**
+- **File:** `hooks/useGalleryPhotos.ts` (line 140-153)
+- **Before:** Single useEffect with `[permission?.granted, albumId, fetchPage]` dependencies
+- **After:** Split into two effects - one for permission changes, one for album changes
+- **Impact:** Pagination now correctly resets when switching albums
+
+**7. Fixed Stale currentPhotoUri After Swipe**
+- **File:** `app/(tabs)/index.tsx` (line 57-65)
+- **Before:** Only updated URI when `currentPhotoUri` was null
+- **After:** Always syncs `currentPhotoUri` with top reviewable photo
+- **Impact:** Share button now shares the correct current photo
+
+**8. Removed Hardcoded Placeholder Values**
+- **File:** `app/(tabs)/home.tsx`
+- **Changed:** Image count badge from `93` to `onThisDayCount`
+- **Changed:** Big number from `5` to `onThisDayCount`
+- **Changed:** Month label from `July` to dynamic current month
+- **Impact:** Home screen now shows real data instead of fake placeholders
+
+**9. Added Theme Selector Functionality**
+- **File:** `app/(tabs)/settings.tsx`
+- **Added:** `useState` for theme selection with `onPress` handlers
+- **Impact:** Theme selector buttons are now interactive
+
+### Important Security Notice
+
+**Keystore Credentials in Git History:**
+- `credentials.json` containing keystore passwords was previously tracked by git
+- Current status: File is deleted and in `.gitignore`, but credentials remain in git history
+- **Action Required:** Rotate Android keystore passwords immediately
+- **Action Required:** Use `git filter-repo` or BFG Repo-Cleaner to purge credentials from history
+- **Action Required:** Generate new keystore and update `credentials.json`
 
 ---
 

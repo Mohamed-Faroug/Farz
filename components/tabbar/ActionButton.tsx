@@ -8,6 +8,7 @@ import Animated, {
 
 type ActionButtonProps = {
   icon: React.ReactNode;
+  label:string;
   onPress: () => void;
   color: string;
   size?: number;
@@ -15,7 +16,7 @@ type ActionButtonProps = {
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-const ActionButton = ({ icon, onPress, color, size = 56 }: ActionButtonProps) => {
+const ActionButton = ({ icon,label, onPress, color, size = 48 }: ActionButtonProps) => {
   const scale = useSharedValue(1);
 
   const animatedStyles = useAnimatedStyle(() => ({
@@ -37,6 +38,7 @@ const ActionButton = ({ icon, onPress, color, size = 56 }: ActionButtonProps) =>
         { width: size, height: size, borderRadius: size / 2, backgroundColor: color },
         animatedStyles,
       ]}
+      accessibilityRole="button" accessibilityLabel={label}
       onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}

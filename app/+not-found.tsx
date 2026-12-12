@@ -1,9 +1,11 @@
+import { themedStyles, useAppearance } from "@/constants/appearance";
 import { BG_COLOR, GREEN, TEXT_COLOR } from "@/constants/constants";
 import { translations } from "@/constants/translations";
 import { Link, Stack } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
 export default function NotFoundScreen() {
+  const styles = useStyles();
   return (
     <>
       <Stack.Screen options={{ title: translations.pageNotFound, headerShown: false }} />
@@ -14,7 +16,7 @@ export default function NotFoundScreen() {
           {translations.screenNotFound}
         </Text>
 
-        <Link href="/(tabs)" style={styles.link}>
+        <Link href="/(tabs)/home" style={styles.link}>
           <Text style={styles.linkText}>{translations.backToHome}</Text>
         </Link>
       </View>
@@ -22,13 +24,13 @@ export default function NotFoundScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(palette => StyleSheet.create({
   container: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     padding: 32,
-    backgroundColor: BG_COLOR,
+    backgroundColor: palette.background,
     gap: 12,
   },
   emoji: {
@@ -38,7 +40,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: "Thmanyah-Bold",
     fontSize: 24,
-    color: TEXT_COLOR,
+    color: palette.text,
     textAlign: "center",
   },
   message: {
@@ -52,11 +54,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 24,
-    backgroundColor: "black",
+    backgroundColor: "#193F35",
   },
   linkText: {
     fontFamily: "Thmanyah-Bold",
     fontSize: 15,
     color: GREEN,
   },
-});
+}));

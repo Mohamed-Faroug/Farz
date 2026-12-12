@@ -1,20 +1,20 @@
-import SessionProgress from "@/components/SessionProgress";
-import { BG_COLOR, GREEN, TEXT_COLOR } from "@/constants/constants";
+import { themedStyles, useAppearance } from "@/constants/appearance";
+import { localized, useLanguage } from "@/constants/language";
+import { ScreenHeader } from "@/components/common/ScreenHeader";
+import { BG_COLOR, Colors, GREEN, Shadows, Spacing, TEXT_COLOR, Typography } from "@/constants/constants";
 import { translations } from "@/constants/translations";
 import { useAppState } from "@/context/AppStateContext";
-import { useGalleryPhotos } from "@/hooks/useGalleryPhotos";
 import { formatBytes } from "@/utils/formatBytes";
-import { Check, Images, Trash2 } from "lucide-react-native";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import Animated, { FadeInLeft, FadeInRight, useAnimatedStyle, withTiming } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type StatRowProps = {
@@ -24,6 +24,7 @@ type StatRowProps = {
 };
 
 function StatRow({ label, value, highlight }: StatRowProps) {
+  const styles = useStyles();
   return (
     <View style={styles.statRow}>
       <Text style={styles.statLabel}>{label}</Text>
@@ -35,6 +36,9 @@ function StatRow({ label, value, highlight }: StatRowProps) {
 }
 
 export default function StatsScreen() {
+  const styles = useStyles();
+  const { palette } = useAppearance();
+  const number = new Intl.NumberFormat(useLanguage());
   const {
     reviewedCount,
     keptCount,
@@ -42,9 +46,9 @@ export default function StatsScreen() {
     deletedCount,
     freedBytesTotal,
     pendingTrashBytes,
+    trashQueue,
     resetSession,
   } = useAppState();
-  const { totalCount } = useGalleryPhotos();
   const [isResetting, setIsResetting] = useState(false);
 
   const handleReset = () => {
@@ -58,89 +62,25 @@ export default function StatsScreen() {
           style: "destructive",
           onPress: async () => {
             setIsResetting(true);
-            await resetSession();
-            setIsResetting(false);
+            try { await resetSession(); }
+            catch { Alert.alert(localized("تعذّرت إعادة الضبط","Could not reset the session")); }
+            finally { setIsResetting(false); }
           },
         },
       ]
     );
   };
 
-  const [activeIndex, setActiveIndex] = useState(0);
-
-  const stats = [
-    {
-      label: translations.reviewed,
-      value: String(reviewedCount),
-      icon: <Images color="#000000" size={20} />,
-      color: "#bdf14d",
-      textColor: "black",
-    },
-    {
-      label: translations.kept,
-      value: String(keptCount),
-      icon: <Check color="#000000" size={20} />,
-      color: "black",
-      textColor: "white",
-    },
-    {
-      label: translations.trash,
-      value: String(trashCount),
-      icon: <Trash2 color="#000000" size={20} />,
-      color: "#f14de1ff",
-      textColor: "white",
-    },
-  ];
-
-  const handlePress = () => {
-    setActiveIndex((prevIndex) => (prevIndex + 1) % stats.length);
-  };
-
-  const stylesReanimated = useAnimatedStyle(() => {
-    return {
-      backgroundColor: withTiming(
-        stats[activeIndex === 2 ? 0 : activeIndex + 1].color,
-        { duration: 250 }
-      ),
-    };
-  });
-
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <Animated.View
-        entering={FadeInRight.springify()}
-        exiting={FadeInLeft.springify()}
-        style={styles.header}
-      >
-        <Text style={styles.title}>{translations.sessionStats}</Text>
-        <View style={styles.rightHeader}>
-          <SessionProgress reviewedCount={reviewedCount} totalCount={totalCount} />
-          <Pressable onPress={handlePress} style={styles.badgeContainer}>
-            <Animated.View style={[styles.placeholderBg, stylesReanimated]} />
-            {stats.map((stat, index) => (
-              <View
-                key={stat.label}
-                style={[
-                  styles.badgeItem,
-                  { backgroundColor: stat.color },
-                  activeIndex === index && styles.activeBadge,
-                ]}
-              >
-                <View style={styles.iconContainer}>{stat.icon}</View>
-                <Text style={[styles.valueText, { color: stat.textColor }]}>
-                  {stat.value}
-                </Text>
-              </View>
-            ))}
-          </Pressable>
-        </View>
-      </Animated.View>
+      <ScrollView contentContainerStyle={{gap:20,paddingBottom:20}}>
+        <ScreenHeader title={translations.sessionStats}/>
 
       <View style={styles.card}>
-        <StatRow label={translations.reviewed} value={String(reviewedCount)} />
-        <StatRow label={translations.kept} value={String(keptCount)} />
-        <StatRow label={translations.trash} value={String(trashCount)} />
-        <StatRow label={translations.deletedFromDevice} value={String(deletedCount)} />
+        <StatRow label={translations.reviewed} value={number.format(reviewedCount)} />
+        <StatRow label={translations.kept} value={number.format(keptCount)} />
+        <StatRow label={translations.trash} value={number.format(trashCount)} />
+        <StatRow label={translations.deletedFromDevice} value={number.format(deletedCount)} />
         <StatRow
           label={translations.spaceFreed}
           value={formatBytes(freedBytesTotal)}
@@ -148,7 +88,7 @@ export default function StatsScreen() {
         />
         <StatRow
           label={translations.pendingInTrash}
-          value={formatBytes(pendingTrashBytes)}
+          value={trashQueue.some(p => p.fileSize == null) ? localized("الحجم غير مكتمل", "Size incomplete") : formatBytes(pendingTrashBytes)}
         />
       </View>
 
@@ -162,89 +102,25 @@ export default function StatsScreen() {
         disabled={isResetting}
       >
         {isResetting ? (
-          <ActivityIndicator color={TEXT_COLOR} />
+          <ActivityIndicator color={palette.text} />
         ) : (
           <Text style={styles.resetButtonText}>{translations.resetSession}</Text>
         )}
       </Pressable>
-    </SafeAreaView>
+    </ScrollView></SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(palette => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG_COLOR,
+    backgroundColor: palette.background,
     paddingHorizontal: 24,
     paddingTop: 10,
     gap: 20,
   },
-  header: {
-    width: "100%",
-    alignItems: "center",
-    justifyContent: "space-between",
-    flexDirection: "row",
-    paddingHorizontal: 20,
-    marginTop: 10,
-    direction: "rtl",
-  },
-  title: {
-    fontFamily: "Thmanyah-Bold",
-    fontSize: 24,
-    color: TEXT_COLOR,
-    textAlign: "right",
-  },
-  rightHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  badgeContainer: {
-    height: 44,
-    width: 120,
-    position: "relative",
-  },
-  placeholderBg: {
-    width: "100%",
-    height: "100%",
-    backgroundColor: "red",
-    borderRadius: 22,
-    position: "absolute",
-    transformOrigin: "left",
-    transform: [
-      { rotateZ: "8deg" },
-      { translateY: -2 },
-    ],
-  },
-  badgeItem: {
-    position: "absolute",
-    width: "100%",
-    height: "100%",
-    justifyContent: "flex-start",
-    alignItems: "center",
-    padding: 7,
-    flexDirection: "row",
-    gap: 10,
-    borderRadius: 22,
-    opacity: 0,
-  },
-  activeBadge: {
-    opacity: 1,
-  },
-  iconContainer: {
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "white",
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-  },
-  valueText: {
-    fontFamily: "Goldman-Bold",
-    fontSize: 18,
-  },
   card: {
-    backgroundColor: "white",
+    backgroundColor: palette.surface,
     borderRadius: 20,
     padding: 20,
     gap: 16,
@@ -255,38 +131,35 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   statLabel: {
-    fontFamily: "Thmanyah-Regular",
-    fontSize: 16,
-    color: "gray",
+    ...Typography.styles.body2,
+    color: palette.textSecondary,
   },
   statValue: {
-    fontFamily: "Thmanyah-Bold",
-    fontSize: 22,
-    color: TEXT_COLOR,
+    ...Typography.styles.h3,
+    color: palette.text,
   },
   highlightValue: {
     color: GREEN,
   },
   note: {
-    fontFamily: "Thmanyah-Regular",
-    fontSize: 14,
-    color: "gray",
-    lineHeight: 20,
+    ...Typography.styles.body3,
+    color: palette.textSecondary,
+    lineHeight: Spacing.fontSize.md * Typography.lineHeight.normal,
   },
   resetButton: {
-    backgroundColor: "white",
-    borderRadius: 14,
-    paddingVertical: 14,
+    backgroundColor: palette.surface,
+    borderRadius: Spacing.radius.lg,
+    paddingVertical: Spacing.lg,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#f14de1",
+    borderColor: Colors.accent.trash,
+    ...Shadows.components.button,
   },
   buttonDisabled: {
     opacity: 0.7,
   },
   resetButtonText: {
-    fontFamily: "Thmanyah-Bold",
-    fontSize: 16,
-    color: "#f14de1",
+    ...Typography.styles.button,
+    color: Colors.accent.trash,
   },
-});
+}));

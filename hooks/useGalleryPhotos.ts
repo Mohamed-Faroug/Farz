@@ -1,14 +1,18 @@
+import { useAppState } from "@/context/AppStateContext";
+import { androidMedia } from "@/utils/androidMedia";
 import { GalleryPhoto } from "@/types/media";
 import * as MediaLibrary from "expo-media-library";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, type AppStateStatus } from "react-native";
+import { Platform, DeviceEventEmitter, AppState, type AppStateStatus } from "react-native";
 
 const PAGE_SIZE = 50;
 const GRANULAR_PERMISSIONS: MediaLibrary.GranularPermission[] = ["photo"];
 
 type UseGalleryPhotosResult = {
   photos: GalleryPhoto[];
+  retiredCount: number;
   totalCount: number;
+  hasMore: boolean;
   permission: MediaLibrary.PermissionResponse | null;
   isLoading: boolean;
   isLoadingMore: boolean;
@@ -20,8 +24,17 @@ type UseGalleryPhotosResult = {
 };
 
 export function useGalleryPhotos(
-  albumId: string | null = null
+  createdAfter?: number,
+  createdBefore?: number,
+  album?: string,
+  loadLibrary = true,
+  collection?: string
 ): UseGalleryPhotosResult {
+  const {excludedPhotoIds, lastAction} = useAppState();
+  const decisions = useRef({excludedPhotoIds, undoId: lastAction?.photo.id});
+  decisions.current = {excludedPhotoIds, undoId: lastAction?.photo.id};
+  const retired = useRef(0);
+  const loaded = useRef<GalleryPhoto[]>([]);
   const [photos, setPhotos] = useState<GalleryPhoto[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [permission, setPermission] =
@@ -32,17 +45,22 @@ export function useGalleryPhotos(
   const endCursor = useRef<string | undefined>(undefined);
   const hasNextPage = useRef(true);
   const isFetching = useRef(false);
+  const generation = useRef(0);
 
-  const mapAssets = (assets: MediaLibrary.Asset[]): GalleryPhoto[] =>
-    assets.map((asset) => ({
-      id: asset.id,
-      uri: asset.uri,
-    }));
+  useEffect(() => {
+    const subscription = DeviceEventEmitter.addListener("farz:mediaRemoved", (ids: string[]) => {
+      const removed = new Set(ids);
+      loaded.current = loaded.current.filter(photo => !removed.has(photo.id));
+      setPhotos(loaded.current);
+    });
+    return () => subscription.remove();
+  }, []);
 
   const fetchPage = useCallback(
     async (after?: string) => {
       if (isFetching.current) return;
       isFetching.current = true;
+      const request = generation.current;
 
       const isInitialLoad = !after;
       if (isInitialLoad) {
@@ -53,28 +71,40 @@ export function useGalleryPhotos(
       }
 
       try {
-        const result = await MediaLibrary.getAssetsAsync({
-          first: PAGE_SIZE,
-          after,
-          album: albumId ?? undefined,
-          mediaType: MediaLibrary.MediaType.photo,
-          sortBy: [[MediaLibrary.SortBy.creationTime, false]],
-        });
-
-        const mapped = mapAssets(result.assets);
-        setPhotos((prev) => (after ? [...prev, ...mapped] : mapped));
-        setTotalCount(result.totalCount);
+        const inMonth = createdAfter !== undefined && createdBefore !== undefined;
+        const result = Platform.OS === "android" && inMonth
+          ? await androidMedia().calendarPage(createdAfter + 1,createdBefore,false,after ?? null,PAGE_SIZE)
+          : Platform.OS === "android" && !album && !inMonth
+          ? await androidMedia().collectionPage(collection ?? "photos", after ?? null, PAGE_SIZE)
+          : await MediaLibrary.getAssetsAsync({first:PAGE_SIZE,after,album,createdAfter,createdBefore,
+              mediaType:inMonth || album ? ["photo","video"] : "photo", sortBy:[[MediaLibrary.SortBy.creationTime,false]]});
+        if (request !== generation.current) return;
+        const mapped = result.assets;
+        if (after && !inMonth) {
+          // Keep the undo card while dropping metadata for finished cards.
+          const {excludedPhotoIds, undoId} = decisions.current;
+          const kept = loaded.current.filter(photo => photo.id === undoId || !excludedPhotoIds.has(photo.id));
+          retired.current += loaded.current.length - kept.length;
+          loaded.current = [...kept, ...mapped];
+        } else {
+          loaded.current = after ? [...loaded.current, ...mapped] : mapped;
+          if (!after) retired.current = 0;
+        }
+        setPhotos(loaded.current);
+        if (!after) setTotalCount(result.totalCount);
         endCursor.current = result.endCursor;
-        hasNextPage.current = result.hasNextPage;
+        hasNextPage.current = result.hasNextPage && Boolean(result.endCursor) && result.endCursor !== after;
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load photos");
+        if (request === generation.current) setError(err instanceof Error ? err.message : "Failed to load photos");
       } finally {
-        isFetching.current = false;
-        setIsLoading(false);
-        setIsLoadingMore(false);
+        if (request === generation.current) {
+          isFetching.current = false;
+          setIsLoading(false);
+          setIsLoadingMore(false);
+        }
       }
     },
-    [albumId]
+    [createdAfter, createdBefore, album, collection]
   );
 
   const checkPermission = useCallback(async () => {
@@ -109,6 +139,8 @@ export function useGalleryPhotos(
   const refresh = useCallback(async () => {
     endCursor.current = undefined;
     hasNextPage.current = true;
+    retired.current = 0;
+    loaded.current = [];
     setPhotos([]);
     await fetchPage();
   }, [fetchPage]);
@@ -136,16 +168,22 @@ export function useGalleryPhotos(
   }, [recheckPermission]);
 
   useEffect(() => {
-    if (!permission?.granted) return;
-
+    generation.current++;
+    isFetching.current = false;
     endCursor.current = undefined;
     hasNextPage.current = true;
+    retired.current = 0;
+    loaded.current = [];
     setPhotos([]);
-    fetchPage();
-  }, [permission?.granted, albumId, fetchPage]);
+    setIsLoadingMore(false);
+    if (permission?.granted && loadLibrary) void fetchPage();
+    return () => { generation.current++; };
+  }, [permission?.granted, fetchPage, loadLibrary]);
 
   return {
     photos,
+    retiredCount: retired.current,
+    hasMore: hasNextPage.current,
     totalCount,
     permission,
     isLoading,

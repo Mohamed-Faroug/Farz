@@ -1,79 +1,81 @@
-import { BG_COLOR, GREEN, TEXT_COLOR } from "@/constants/constants";
+import { themedStyles, useAppearance } from "@/constants/appearance";
+import { Colors } from "@/constants/designSystem";
+import { localized } from "@/constants/language";
 import { translations } from "@/constants/translations";
 import { markOnboardingComplete } from "@/storage/onboardingStorage";
 import { useRouter } from "expo-router";
 import { Check, Sparkles, Trash2 } from "lucide-react-native";
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function OnboardingScreen() {
+  const styles = useStyles();
+  const { palette } = useAppearance();
   const router = useRouter();
 
   const handleGetStarted = async () => {
     await markOnboardingComplete();
-    router.push("/OfferScreen1");
+    router.replace("/(tabs)/home");
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.appName}>{translations.appName}</Text>
         <Text style={styles.tagline}>
-          نظف سنوات من الصور في دقائق باستخدام إيماءات السحب المرضية.
+          {localized("رتّب مكتبة صورك بالسحب، واختر ما تريد الاحتفاظ به.", "Review your library one swipe at a time.")}
         </Text>
 
         <View style={styles.featureList}>
           <View style={styles.featureRow}>
-            <Check color={TEXT_COLOR} size={22} />
-            <Text style={styles.featureText}>اسحب لليمين للاحتفاظ</Text>
+            <Check color={palette.text} size={22} />
+            <Text style={styles.featureText}>{localized("اسحب يمينًا للاحتفاظ بالصورة", "Swipe right to keep")}</Text>
           </View>
           <View style={styles.featureRow}>
-            <Trash2 color={TEXT_COLOR} size={22} />
-            <Text style={styles.featureText}>اسحب لليسار للحذف</Text>
+            <Trash2 color={palette.text} size={22} />
+            <Text style={styles.featureText}>{localized("اسحب يسارًا لإضافتها إلى قائمة الحذف", "Swipe left to queue for deletion")}</Text>
           </View>
           <View style={styles.featureRow}>
-            <Sparkles color={TEXT_COLOR} size={22} />
-            <Text style={styles.featureText}>راجع صورة واحدة في كل مرة</Text>
+            <Sparkles color={palette.text} size={22} />
+            <Text style={styles.featureText}>{localized("راجع صورة واحدة في كل مرة", "Review one photo at a time")}</Text>
           </View>
         </View>
-      </View>
+      </ScrollView>
 
       <Pressable style={styles.button} onPress={handleGetStarted}>
-        <Text style={styles.buttonText}>ابدأ الآن</Text>
+        <Text style={styles.buttonText}>{localized("ابدأ الآن", "Get started")}</Text>
       </Pressable>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(palette => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG_COLOR,
+    backgroundColor: palette.background,
     paddingHorizontal: 24,
     paddingBottom: 32,
     justifyContent: "space-between",
   },
   content: {
-    flex: 1,
+    flexGrow: 1,
+    paddingVertical: 20,
     justifyContent: "center",
     gap: 24,
-    direction: "rtl",
   },
   appName: {
     fontFamily: "Thmanyah-Bold",
     fontSize: 36,
-    color: TEXT_COLOR,
-    textAlign: "right",
-    writingDirection: "rtl",
+    color: palette.text,
+    textAlign:"auto",
   },
   tagline: {
     fontFamily: "Thmanyah-Regular",
     fontSize: 18,
-    color: "gray",
-    lineHeight: 26,
-    textAlign: "right",
-    writingDirection: "rtl",
+    color: palette.textSecondary,
+    lineHeight: 32,
+    textAlign:"auto",
   },
   featureList: {
     gap: 16,
@@ -85,12 +87,14 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   featureText: {
+    flexShrink: 1,
+    lineHeight: 29,
     fontFamily: "Thmanyah-Bold",
     fontSize: 16,
-    color: TEXT_COLOR,
+    color: palette.text,
   },
   button: {
-    backgroundColor: GREEN,
+    backgroundColor: Colors.review.gold,
     paddingVertical: 16,
     borderRadius: 14,
     alignItems: "center",
@@ -98,6 +102,6 @@ const styles = StyleSheet.create({
   buttonText: {
     fontFamily: "Thmanyah-Bold",
     fontSize: 18,
-    color: TEXT_COLOR,
+    color: palette.background,
   },
-});
+}));

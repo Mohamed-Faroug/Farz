@@ -7,6 +7,7 @@ export function prefetchPhotoUris(
   skip = 0
 ): void {
   photos.slice(skip, skip + count).forEach((photo) => {
+    if (photo.mediaType === "video" || photo.duration) return;
     Image.prefetch(photo.uri).catch(() => {});
   });
 }
