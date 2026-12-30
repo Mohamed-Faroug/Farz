@@ -1,0 +1,50 @@
+name: Farz website
+
+on:
+  push:
+    branches: [main, codex/farz-1.4.0-release]
+    paths: ['docs/**', '.github/workflows/farz-pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: docs
+      - name: Package public files and check both download buttons
+        run: |
+          set -eu
+          mkdir public
+          cp -R docs/*.html docs/*.css docs/*.js docs/*.svg docs/*.png docs/media public/
+          for page in public/index.html public/en.html; do
+            url=$(sed -n 's/.*class="cta" href="\([^"]*\)".*/\1/p' "$page")
+            [[ "$url" == https://github.com/Mohamed-Faroug/Farz/releases/download/*.apk ]]
+            curl -fsSIL --retry 3 --max-time 60 "$url" > /dev/null
+            if [[ -n "${first:-}" ]]; then test "$url" = "$first"; fi
+            first="$url"
+          done
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+
+  publish:
+    if: github.ref == 'refs/heads/codex/farz-1.4.0-release'
+    needs: site
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
