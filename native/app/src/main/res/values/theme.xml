@@ -1,0 +1,7 @@
+<resources>
+    <color name="iconBackground">#193F35</color>
+    <style name="Farz" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/iconBackground</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>
