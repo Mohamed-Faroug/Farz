@@ -1,5 +1,8 @@
 # Farz · فرز
 
+**[تنزيل فرز 2.0.7 التجريبي · Download Farz 2.0.7 for Android](https://github.com/Mohamed-Faroug/Farz/releases/download/v2.0.7/Farz-2.0.7-phone.apk)**
+Android 7+ · 11.9 MB · [Release notes](https://github.com/Mohamed-Faroug/Farz/releases/tag/v2.0.7) · [Stable 1.4.0](https://github.com/Mohamed-Faroug/Farz/releases/tag/v1.4.0)
+
 Farz is a bilingual Android photo and video reviewer. Open **native/** in Android Studio. The Gradle build runs entirely in Kotlin and Compose. It does not run Node, Metro, Expo or React Native. The original release tree at repository root remains available for comparison and signed-upgrade work.
 
 Use JDK 17, Android SDK Platform 37.1, build tools 37 and an emulator or test device on Android 7.0 or higher. Set ANDROID_HOME or create native/local.properties with sdk.dir. From native/ run

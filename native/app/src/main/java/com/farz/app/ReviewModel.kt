@@ -31,6 +31,7 @@ class ReviewModel @Inject constructor(
     val albums = ledger.albums()
     val months = ledger.months()
     val previews = ledger.previews()
+    val randomPool = ledger.randomPool()
     val suggestions = ledger.suggestions()
     var access by mutableStateOf(Access.NONE)
     var ready by mutableStateOf(false)

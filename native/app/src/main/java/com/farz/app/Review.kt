@@ -13,6 +13,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
+import kotlin.math.abs
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.*
@@ -67,29 +78,28 @@ fun Review(vm: ReviewModel, go: (String) -> Unit, back: () -> Unit) {
         val enabled = !vm.busy && !vm.working
         val count = totals.pending
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp),verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val total = deck.progress.total
+            val done = (deck.progress.done + index).coerceAtMost(total)
+            val left = total - done
+            val progress by animateFloatAsState(done.toFloat() / total.coerceAtLeast(1), label = "Review progress")
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 BackButton(back)
-                Column(Modifier.weight(1f),horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(vm.title.ifBlank { tr("Farz","فرز") },style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    if (current != null) {
-                        val date = LocalDate.parse(current.day).format(DateTimeFormatter.ofPattern("d MMM yyyy",
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val date = current?.let {
+                        LocalDate.parse(it.day).format(DateTimeFormatter.ofPattern("d MMMM yyyy",
                             Locale.forLanguageTag(tr("en","ar"))))
-                        Text(date,style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(sizeText(current.bytes),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.primary)
                     }
+                    Text(date ?: vm.title, style = MaterialTheme.typography.titleMedium, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(tr(if (left == 1) "1 swipe left" else "$left swipes left","المتبقي $left"),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Surface(shape = SmallCurve,color = Color(0xFF8DBBFF),contentColor = Color(0xFF171918)) {
-                    Text("${deck.progress.done + index} / ${deck.progress.total}",
-                        Modifier.padding(horizontal = 12.dp,vertical = 8.dp),style = MaterialTheme.typography.bodySmall)
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(42.dp),
+                        strokeWidth = 4.dp, trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .2f))
+                    Text("$done", fontSize = if (done > 999) 10.sp else 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
-            val fraction = (deck.progress.done + index).toFloat() / deck.progress.total.coerceAtLeast(1)
-            val progress by animateFloatAsState(fraction.coerceIn(0f,1f),label = "Review progress")
-            LinearProgressIndicator(progress = { progress },
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).height(4.dp).clip(Curve),
-                trackColor = MaterialTheme.colorScheme.surface)
             if (current != null && !pages.loadState.hasError) {
                 key(current.uri) {
                     val mediaScope = rememberCoroutineScope()
@@ -133,20 +143,28 @@ fun Review(vm: ReviewModel, go: (String) -> Unit, back: () -> Unit) {
 }
 
 @Composable
-private fun RoundAction(icon: Int,label: String,color: Color,enabled: Boolean,size: Int = 24,click: () -> Unit) {
-    Surface(onClick = click,modifier = Modifier.size(48.dp),enabled = enabled,
+private fun RoundAction(icon: Int,label: String,color: Color,enabled: Boolean,size: Int = 24, emphasis: Float = 0f, click: () -> Unit) {
+    Surface(onClick = click,modifier = Modifier.size(if (size == 32) 56.dp else 48.dp)
+        .graphicsLayer {
+            scaleX = 1f + emphasis * .13f
+            scaleY = scaleX
+            translationY = -5.dp.toPx() * emphasis
+        }, enabled = enabled, shadowElevation = 3.dp,
         color = if (enabled) color else color.copy(alpha = .35f),shape = androidx.compose.foundation.shape.CircleShape,
-        contentColor = Color.White.copy(alpha = if (enabled) 1f else .45f),shadowElevation = 3.dp) {
+        contentColor = (if (size == 32) Color(0xFF15221A) else MaterialTheme.colorScheme.onSurface).copy(alpha = if (enabled) 1f else .45f)) {
         Box(contentAlignment = Alignment.Center) { Glyph(icon,label,size) }
     }
 }
 
 @Composable
 private fun ReviewBar(count: Int, enabled: Boolean, hasItem: Boolean, canTrash: Boolean,
-                      trash: () -> Unit, undo: () -> Unit, share: () -> Unit, discard: () -> Unit, keep: () -> Unit) {
-    val utility = Color(0xFF596E63)
+                      trash: () -> Unit, undo: () -> Unit, share: () -> Unit, discard: () -> Unit, keep: () -> Unit, intent: Float = 0f) {
+    val utility = MaterialTheme.colorScheme.surface
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 16.dp).horizontalScroll(rememberScrollState()),
+        val base = MaterialTheme.colorScheme.background
+        Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(
+            listOf(base.copy(alpha = 0f), base.copy(alpha = .74f), base)))
+            .padding(vertical = 12.dp).horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.SpaceEvenly,verticalAlignment = Alignment.CenterVertically) {
             Box {
                 RoundAction(R.drawable.ic_trash_2,tr("Trash","السلة") + " · $count",utility,enabled,click = trash)
@@ -155,9 +173,9 @@ private fun ReviewBar(count: Int, enabled: Boolean, hasItem: Boolean, canTrash: 
                     Text("$count",Modifier.padding(horizontal = 5.dp),fontSize = 11.sp,lineHeight = 18.sp)
                 }
             }
-            RoundAction(R.drawable.ic_x,tr("Queue for deletion","إضافة إلى السلة"),Brick,enabled && canTrash,32,discard)
-            RoundAction(R.drawable.ic_share_2,tr("Share","مشاركة"),Color(0xFF786038),enabled && hasItem,click = share)
-            RoundAction(R.drawable.ic_thumbs_up,tr("Keep","احتفظ"),Color(0xFF26624F),enabled && hasItem,click = keep)
+            RoundAction(R.drawable.ic_x,tr("Queue for deletion","إضافة إلى السلة"),DeleteAccent,enabled && canTrash,32,(-intent).coerceAtLeast(0f),discard)
+            RoundAction(R.drawable.ic_share_2,tr("Share","مشاركة"),utility,enabled && hasItem,click = share)
+            RoundAction(R.drawable.ic_thumbs_up,tr("Keep","احتفظ"),KeepAccent,enabled && hasItem,32,click = keep)
             RoundAction(R.drawable.ic_undo_2,tr("Undo","تراجع"),utility,enabled,click = undo)
         }
     }
@@ -170,68 +188,145 @@ fun SwipeCard(item: Asset, next: Asset?, enabled: Boolean, count: Int = 0, trash
     val density = LocalDensity.current.density
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
-    var x by remember { mutableFloatStateOf(0f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
     var settling by remember { mutableStateOf(false) }
+    var dispatched by remember { mutableStateOf(false) }
     var unreadable by remember { mutableStateOf(false) }
     val latest by rememberUpdatedState(commit)
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val width = constraints.maxWidth.toFloat()
-        fun finish(action: Action?) {
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
+        val width = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+        val height = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+        fun finish(request: Action?, speed: Offset = Offset.Zero) {
             if (!enabled || settling) return
-            if (unreadable && action == Action.TRASH) { x = 0f; return }
+            val action = request.takeUnless { unreadable && it == Action.TRASH }
             settling = true
             scope.launch {
-                val end = when (action) {
-                    Action.TRASH -> -width * 1.3f
-                    Action.KEEP -> width * 1.3f
-                    else -> 0f
-                }
-                animate(x, end, animationSpec = if (action == null) spring(stiffness = 700f) else tween(175)) { v, _ -> x = v }
-                if (action != null) {
+                val start = offset
+                if (action == null) {
+                    animate(typeConverter = Offset.VectorConverter, initialValue = start,
+                        targetValue = Offset.Zero, initialVelocity = speed * .24f,
+                        animationSpec = spring(dampingRatio = .82f, stiffness = 360f)) { value, _ ->
+                        offset = value
+                    }
+                } else {
+                    val direction = if (action == Action.KEEP) 1f else -1f
+                    val endX = direction * (width + height * .24f)
+                    val endY = start.y + (speed.y * .12f + start.y * .2f).coerceIn(-height * .3f, height * .3f)
+                    val duration = (270f - abs(speed.x) / density * .04f).coerceIn(155f,270f).toInt()
+                    animate(0f, 1f, animationSpec = tween(duration, easing = CubicBezierEasing(.23f,.12f,.52f,1f))) { t, _ ->
+                        offset = Offset(start.x + (endX - start.x) * t,
+                            start.y + (endY - start.y) * t - 12f * density * 4f * t * (1f - t))
+                    }
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    dispatched = true
                     latest(action)
                 }
-                x = 0f
+                offset = Offset.Zero
                 settling = false
             }
         }
+        val onRelease by rememberUpdatedState<(Offset, Boolean) -> Unit> { speed, cancelled ->
+            val action = if (cancelled) null else swipe(offset.x / density, speed.x / density, offset.y / density)
+            finish(action, speed)
+        }
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(28.dp))) {
-                if (next != null) AsyncImage(next.uri, null, Modifier.fillMaxSize().graphicsLayer {
-                    scaleX = .94f + .06f * (kotlin.math.abs(x) / width).coerceAtMost(1f)
-                    scaleY = scaleX
-                }.clip(Curve).background(Color.Black), contentScale = ContentScale.Fit)
+            val awaitingDecision = dispatched && !enabled
+            val x = offset.x
+            val y = offset.y
+            val lift = (offset.getDistance() / (68f * density)).coerceAtMost(1f)
+            val strength = ((abs(x) - abs(y) * .72f).coerceAtLeast(0f) / (82f * density)).coerceAtMost(1f)
+            val reveal = if (awaitingDecision) 1f else (offset.getDistance() / width).coerceAtMost(1f)
+            val keep = x > 0f
+            val tint = if (keep) KeepAccent else DeleteAccent
+            val rim = Color(0xFF4A4D41)
+            // Keep touch coordinates in the stationary deck while the front card moves.
+            Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 6.dp, vertical = 9.dp)
+                .pointerInput(enabled, settling, density) {
+                    if (!enabled || settling) return@pointerInput
+                    val tracker = VelocityTracker()
+                    detectDragGestures(
+                        onDragStart = { tracker.resetTracking() },
+                        onDragCancel = { onRelease(Offset.Zero, true) },
+                        onDragEnd = {
+                            val v = tracker.calculateVelocity()
+                            onRelease(Offset(v.x, v.y), false)
+                        },
+                        onDrag = { change, delta ->
+                            change.consume()
+                            tracker.addPosition(change.uptimeMillis, change.position)
+                            offset += delta
+                        }
+                    )
+                }) {
+                if (next != null) {
+                    Box(Modifier.fillMaxSize().rotate(2.1f).border(3.dp,rim,Curve))
+                    AsyncImage(next.uri, null, Modifier.fillMaxSize().graphicsLayer {
+                        rotationZ = if (awaitingDecision) 0f else -2.3f * (1f - reveal)
+                        scaleX = .96f + .04f * reveal
+                        scaleY = scaleX
+                    }.clip(Curve).background(Color.Black).border(3.dp,rim,Curve),
+                        contentScale = next.reviewScale())
+                }
                 Box(Modifier.fillMaxSize().graphicsLayer {
+                    alpha = if (awaitingDecision) 0f else 1f
                     translationX = x
-                    rotationZ = x / width * 12f
-                }.clip(RoundedCornerShape(28.dp)).background(Color(0xFF171918))
-                    .border(3.dp,Color(0xFF393D38),RoundedCornerShape(28.dp)).padding(3.dp).clip(Curve)
-                    .draggable(rememberDraggableState { x += it }, Orientation.Horizontal,
-                        enabled = enabled && !settling, reverseDirection = false,
-                        onDragStopped = { speed -> finish(swipe(x / density, speed / density)) }),
+                    translationY = y
+                    rotationZ = (x / width * 27f).coerceIn(-18f,18f)
+                    rotationX = (-y / height * 16f).coerceIn(-7f,7f)
+                    cameraDistance = 22f * density
+                    scaleX = 1f + .016f * lift
+                    scaleY = scaleX
+                    shape = Curve
+                    shadowElevation = (3f + 12f * lift) * density
+                }.clip(Curve).background(Color(0xFF171918))
+                    .border(3.dp, androidx.compose.ui.graphics.lerp(rim,tint,strength), Curve)
+                    .padding(3.dp).clip(RoundedCornerShape(17.dp)),
                     contentAlignment = Alignment.Center) {
                     if (item.video) {
                         if (enabled) VideoPreview(item.uri, item.name, muted, toggleSound, verifyVideo) {
                             unreadable = it
                         }
                     } else {
-                        AsyncImage(item.uri, item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit,
+                        AsyncImage(item.uri, item.name, Modifier.fillMaxSize(), contentScale = item.reviewScale(),
                             onError = { unreadable = true })
                         if (unreadable) Text(tr("Preview unavailable","المعاينة غير متاحة"), color = Color.White)
                     }
-                    if (x != 0f) {
-                        val keep = x > 0
-                        Box(Modifier.fillMaxSize().background((if (keep) Color(0xFF29B571) else Color(0xFFD96049))
-                            .copy(alpha = .65f * (kotlin.math.abs(x) / (48 * density)).coerceAtMost(1f))),
-                            contentAlignment = Alignment.Center) {
-                            Text(if (keep) tr("Keep","احتفاظ") else tr("Trash","السلة"),
-                                color = Color.White, style = MaterialTheme.typography.headlineSmall)
-                        }
+                    if (strength > 0f) {
+                        Box(Modifier.fillMaxSize().background(tint.copy(alpha = .39f * strength)))
+                    }
+                }
+                if (strength > 0f && !awaitingDecision) {
+                    val label = if (keep) tr("Keep","احتفظ") else tr("Delete","حذف")
+                    val ink = if (keep) Color(0xFF00AC74) else Color(0xFFEF351E)
+                    val style = androidx.compose.ui.text.TextStyle(
+                        fontSize = (width / density * .175f).coerceIn(38f,72f).sp, fontWeight = FontWeight.Black)
+                    val atStart = keep == (LocalLayoutDirection.current == LayoutDirection.Ltr)
+                    Box(Modifier.align(if (atStart) Alignment.TopStart else Alignment.TopEnd)
+                        .fillMaxHeight(.5f).padding(horizontal = 10.dp).graphicsLayer {
+                            alpha = minOf(strength * 1.8f, 1f, (1f - reveal) * 3f)
+                            rotationZ = if (keep) -9f else 9f
+                            scaleX = .8f + .2f * strength
+                            scaleY = scaleX
+                        }, contentAlignment = Alignment.Center) {
+                        Text(label, color = Color.White, style = style.copy(drawStyle = Stroke(
+                            width = 8f * density, join = StrokeJoin.Round)), modifier = Modifier.clearAndSetSemantics {})
+                        Text(label, color = ink, style = style)
                     }
                 }
             }
-            ReviewBar(count,enabled && !settling,true,!unreadable,trash,undo,share,
-                { finish(Action.TRASH) },{ finish(Action.KEEP) })
+            Box(Modifier.zIndex(1f)) {
+                val interactive = enabled && !settling && offset == Offset.Zero
+                ReviewBar(count,enabled,true,!unreadable,
+                    { if (interactive) trash() },{ if (interactive) undo() },{ if (interactive) share() },
+                    { if (interactive) finish(Action.TRASH) },{ if (interactive) finish(Action.KEEP) },
+                    if (keep) strength else -strength)
+            }
         }
     }
 }
+
+private val KeepAccent = Color(0xFF35DB96)
+private val DeleteAccent = Color(0xFFFF9161)
+
+private fun Asset.reviewScale() =
+    if (height > width && !screenshot) ContentScale.Crop else ContentScale.Fit

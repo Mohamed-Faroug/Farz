@@ -32,6 +32,10 @@ data class ActiveDay(@PrimaryKey val epoch: Long)
 
 data class Collection(val key: String, val label: String, val count: Int, val reviewed: Int, val cover: String)
 data class Progress(val total: Int, val done: Int)
+data class RandomPool(
+    val total: Int, val videos: Int, val screenshots: Int,
+    val cover: String?, val videoCover: String?, val screenshotCover: String?
+)
 
 @Dao
 abstract class Ledger {
@@ -51,6 +55,13 @@ abstract class Ledger {
     @RawQuery abstract suspend fun sample(query: SupportSQLiteQuery): List<Long>
     @Query("SELECT * FROM Asset ORDER BY taken DESC,id DESC LIMIT 96")
     abstract fun previews(): Flow<List<Asset>>
+
+    @Query("""SELECT COUNT(*) AS total, COUNT(CASE WHEN video = 1 THEN 1 END) AS videos,
+        COUNT(CASE WHEN screenshot = 1 THEN 1 END) AS screenshots, MAX(uri) AS cover,
+        MAX(CASE WHEN video = 1 THEN uri END) AS videoCover,
+        MAX(CASE WHEN screenshot = 1 THEN uri END) AS screenshotCover
+        FROM Asset WHERE uri NOT IN (SELECT uri FROM Decision)""")
+    abstract fun randomPool(): Flow<RandomPool>
 
     @Query("SELECT a.bucket AS `key`, a.album AS label, COUNT(*) AS count, COUNT(d.uri) AS reviewed, MAX(a.uri) AS cover FROM Asset a LEFT JOIN Decision d ON a.uri=d.uri GROUP BY a.bucket ORDER BY count DESC")
     abstract fun albums(): Flow<List<Collection>>

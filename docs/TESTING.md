@@ -45,3 +45,11 @@ The phone APK passed verify-phone.ps1 against 2.0.3. All five JVM tests passed. 
 ## Tap to pause 2.0.5
 
 Both lint reports are clean and all five JVM tests passed. The phone APK passed verify-phone.ps1 against 2.0.4. SHA-256 is 7AED69BF12375D5D1A7D86D55421E9825874BDBA38F2476C418A94E6CF346ADD. Android tests compiled only. On device check that taps pause and resume, only paused clips show controls, using the timeline and sound button keeps the clip paused, and horizontal swipes still make decisions.
+
+## Swipe cards and random picker 2.0.6
+
+The phone APK passed verify-phone.ps1 using 2.0.5 as the previous signing reference. Five JVM tests passed. The UI and Room tests compiled only. On a phone, check the slider, category counts, short drags that spring back, swiping left and right in both languages, video taps, undo and the Trash confirmation step.
+
+## Floating cards 2.0.7
+
+All six JVM tests passed. The phone APK passed verify-phone.ps1 against 2.0.6. The UI suite compiled only. On device, drag slowly up and down past the action buttons and release. Check that the same card returns without a decision. Test diagonal flicks, button taps, video seeking and the return spring in Arabic and English.

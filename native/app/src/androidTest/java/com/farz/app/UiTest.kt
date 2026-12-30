@@ -66,6 +66,42 @@ class UiTest {
         rule.onNodeWithContentDescription("Unmute").assertExists()
     }
 
+    @Test fun randomSelectionCapsAtAvailableMedia() {
+        var selection = "" to 0
+        val pool = com.farz.app.data.RandomPool(200, 7, 0, null, null, null)
+        rule.setContent {
+            FarzTheme(false,false) {
+                RandomChooser(mapOf("videos" to "Videos", "screenshots" to "Screenshots"),
+                    pool,false,{}) { kind, count -> selection = kind to count }
+            }
+        }
+        rule.onNodeWithText("Screenshots").assertIsNotEnabled()
+        rule.onNodeWithText("Videos").performClick()
+        rule.runOnIdle { assertEquals("videos" to 7, selection) }
+    }
+
+    @Test fun swipeLeftQueuesInArabic() {
+        var result: Action? = null
+        val item = Asset(1,"android.resource://com.farz.app.debug/drawable/splash","preview",false,42,123,1,1,1,"1","A","2026-01-01",false)
+        rule.setContent { FarzTheme(true,false) { SwipeCard(item,null,true) { result = it } } }
+        rule.onNodeWithContentDescription("preview",useUnmergedTree = true).performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        rule.runOnIdle { assertEquals(Action.TRASH,result) }
+    }
+
+    @Test fun verticalDragsReturnToTheSameCard() {
+        val item = Asset(1,"android.resource://com.farz.app.debug/drawable/splash","preview",false,42,123,1,1,1,"1","A","2026-01-01",false)
+        rule.setContent { FarzTheme(false,false) { SwipeCard(item,null,true) { fail("Unexpected decision") } } }
+        val card = rule.onNodeWithContentDescription("preview",useUnmergedTree = true)
+        val start = card.fetchSemanticsNode().boundsInRoot
+        card.performTouchInput { swipeDown() }
+        rule.waitForIdle()
+        assertEquals(start, card.fetchSemanticsNode().boundsInRoot)
+        card.performTouchInput { swipeUp() }
+        rule.waitForIdle()
+        assertEquals(start, card.fetchSemanticsNode().boundsInRoot)
+    }
+
     @Test fun swipeRightKeeps() {
         var result: Action? = null
         val item = Asset(1,"android.resource://com.farz.app.debug/drawable/splash","preview",false,42,123,1,1,1,"1","A","2026-01-01",false)

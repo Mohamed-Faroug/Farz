@@ -40,8 +40,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
 
 @Composable
 fun Tile(title: String, sub: String, color: Color, uri: String? = null, click: () -> Unit) {
@@ -89,7 +87,6 @@ fun Home(vm: ReviewModel, go: (String) -> Unit) {
     val stats by vm.totals.collectAsStateWithLifecycle()
     val options by vm.options.collectAsStateWithLifecycle()
     var random by rememberSaveable { mutableStateOf(false) }
-    var kind by rememberSaveable { mutableStateOf("all") }
     val scope = rememberCoroutineScope()
     val sampleLabel = tr("Random review","جولة عشوائية")
     val suggested = tr("Suggested review","الجولة المقترحة")
@@ -99,7 +96,7 @@ fun Home(vm: ReviewModel, go: (String) -> Unit) {
         vm.open(filter, title)
         go("review")
     }
-    fun draw(count: Int) {
+    fun draw(kind: String, count: Int) {
         if (job?.isActive == true) return
         job = scope.launch {
             try {
@@ -132,8 +129,10 @@ fun Home(vm: ReviewModel, go: (String) -> Unit) {
     val today = LocalDate.now()
     val accessible = remember(photos) { photos.mapTo(hashSetOf()) { it.uri } }
     val memory = photos.firstOrNull { !it.video && it.day.takeLast(5) == today.toString().takeLast(5) && it.day < today.toString() }
-    if (random) RandomChooser(types,kind,{ kind = it },job != null,
-        { job?.cancel(); random = false }, ::draw)
+    if (random) {
+        val pool by vm.randomPool.collectAsStateWithLifecycle(null)
+        RandomChooser(types, pool, job != null, { job?.cancel(); random = false }, ::draw)
+    }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(13.dp),contentPadding = PaddingValues(bottom = 40.dp)) {
         if (stats.pending > 0) item {
             Tile(tr("Finish your cleanup","أكمل التنظيف"),
@@ -190,44 +189,6 @@ fun Home(vm: ReviewModel, go: (String) -> Unit) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceEvenly) {
                 TextButton({ go("trash") }) { Text(tr("Trash","السلة")) }
                 TextButton({ go("streak") }) { Text(tr("Review streak","أيام الفرز")) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RandomChooser(types: Map<String,String>, kind: String, choose: (String) -> Unit,
-                          loading: Boolean, dismiss: () -> Unit, draw: (Int) -> Unit) {
-    androidx.compose.ui.window.Dialog(onDismissRequest = dismiss,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().clickable(onClick = dismiss),contentAlignment = Alignment.BottomCenter) {
-            Surface(Modifier.widthIn(max = 620.dp).fillMaxWidth().clickable(
-                interactionSource = null, indication = null, onClick = {}),
-                shape = RoundedCornerShape(topStart = 26.dp,topEnd = 26.dp),
-                color = Color(0xFF243746),contentColor = Color.White) {
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp).navigationBarsPadding(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(tr("Random review","جولة عشوائية"),style = MaterialTheme.typography.headlineMedium)
-                    Text(tr("Choose a collection, then tap a size to start","اختر المجموعة، ثم اضغط على عدد الملفات لبدء الفرز"))
-                    types.forEach { (id,label) ->
-                        Surface({ choose(id) },modifier = Modifier.semantics { selected = id == kind },
-                            shape = SmallCurve,enabled = !loading,contentColor = Color.White,
-                            color = if (id == kind) Forest else Color(0xFF314A58)) {
-                            Row(Modifier.fillMaxWidth().padding(14.dp),verticalAlignment = Alignment.CenterVertically) {
-                                Text(label,Modifier.weight(1f))
-                                if (id == kind) Glyph(R.drawable.ic_check)
-                            }
-                        }
-                    }
-                    if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        listOf(20,100,500).forEach { n ->
-                            Button({ draw(n) },Modifier.weight(1f).heightIn(min = 48.dp),shape = SmallCurve,
-                                colors = ButtonDefaults.buttonColors(Ocean,Color.White),contentPadding = PaddingValues(8.dp)) { Text("$n") }
-                        }
-                    }
-                    TextButton(dismiss) { Text(tr("Cancel","إلغاء"),color = Mint) }
-                }
             }
         }
     }

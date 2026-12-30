@@ -19,6 +19,24 @@ class StorageTest {
         .addMigrations(FarzDb.addTickets).build()
     private val item = Asset(1,"content://media/1","a",false,42,123,1,1,1,"1","A","2026-01-01",false)
 
+    @Test fun randomPickerOmitsReviewedMedia() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context,FarzDb::class.java).build()
+        try {
+            val video = item.copy(id = 2, uri = "content://media/2", video = true)
+            val shot = item.copy(id = 3, uri = "content://media/3", screenshot = true)
+            val ledger = db.ledger()
+            ledger.add(listOf(item, video, shot))
+            assertEquals(3, ledger.randomPool().first().total)
+            ledger.decide(video, Action.KEEP, 10)
+            val pool = ledger.randomPool().first()
+            assertEquals(2, pool.total)
+            assertEquals(0, pool.videos)
+            assertNull(pool.videoCover)
+            assertEquals(1, pool.screenshots)
+            assertEquals(shot.uri, pool.screenshotCover)
+        } finally { db.close() }
+    }
+
     @Test fun tenThousandIndexedItems() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(context,FarzDb::class.java).build()
         try {

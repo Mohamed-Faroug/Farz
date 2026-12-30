@@ -12,8 +12,8 @@ android {
         applicationId = "com.farz.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = providers.gradleProperty("farzCode").orNull?.toInt() ?: 7
-        versionName = "2.0.5"
+        versionCode = providers.gradleProperty("farzCode").orNull?.toInt() ?: 9
+        versionName = "2.0.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures {

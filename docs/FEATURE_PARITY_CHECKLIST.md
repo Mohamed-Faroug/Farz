@@ -3,7 +3,7 @@
 | Legacy source | Native destination | Verification |
 |---|---|---|
 | Root, onboarding, splash, RTL, appearance | Activity, DataStore, theme | Implemented, phone check pending |
-| HomePreview, home, libraryCollections, calendarMedia | Hub, recent 50, suggested 20, on this day, photo/video/screenshots, largest 50, random 20/100/500 | Implemented, phone check pending |
+| HomePreview, home, libraryCollections, calendarMedia | Hub, recent 50, suggested 20, on this day, photo/video/screenshots, largest 50, random 20/100/250/500 with unreviewed counts | Implemented, phone check pending |
 | Category, albums, useAlbums | Month counts, progress, search, saved filter | Implemented, phone check pending |
 | DuplicateScanner, SimilarPhotos, duplicatePhotos | Cancellable scans, retained copy and group review | Implemented, phone check pending |
 | Cards, CardItem, ActionBar, SessionProgress, gallery hook | Paged review, video, share, haptics, controls, undo | Implemented, phone check pending |
@@ -27,7 +27,7 @@ The three reference captures are [Home](media/home.jpg), [Settings](media/settin
 | Home | 18 dp gutters, three header actions, 13 dp gaps, 150 dp minimum card height, 20 dp corners, angled 76 by 98 dp covers and two-column categories |
 | Random review and scans | Dark bottom sheet, selectable media groups and blue size buttons, cancellable scans and rounded group previews |
 | Albums and months | Search field, folder rows and counts, calendar grid with year selection, thumbnails and review counts |
-| Review | Blue count badge, date and size, bordered photo, directional swipes, five circular buttons with queue count |
+| Review | Date, swipes remaining, circular progress, floating previews that follow two-axis drags behind the buttons. Vertical drags return to center. Horizontal swipes keep or queue an item. Delete queues the item for confirmation. |
 | Trash and device trash | Three columns, overlay restore and selection, distinct move and delete buttons, rounded expiry rows |
 | Session statistics and streak | Summary rows, local storage note, outlined reset, separate streak milestones and seven daily entries |
 | Settings | Dark teal summary, gold label, system/light/dark choices and blue language selection |

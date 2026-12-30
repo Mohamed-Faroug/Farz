@@ -2,7 +2,7 @@
 
 The preserved branch legacy/farz-expo-1.4.0 points at de7dbdb. Local signing credentials remain ignored. This source-preservation branch is not a backup of user data. No history rewrite, signing-key change or production install is part of this migration.
 
-Release keeps com.farz.app. Local version 2.0.5 (code 7 unless overridden) uses com.farz.app.debug for both phone and debug builds. The Room schema identity, table definitions and indexes match 2.0.1. Install over the earlier test build to retain local history. Do not uninstall an existing production build to test migration.
+Release keeps com.farz.app. Local version 2.0.7 (code 9 unless overridden) uses com.farz.app.debug for both phone and debug builds. The Room schema identity, table definitions and indexes match 2.0.1. Install over the earlier test build to retain local history. Do not uninstall an existing production build to test migration.
 
 eas.json uses remote production auto-increments. Check the highest distributed code, signing lineage, Play delivery, current photo/video permission declarations and the credential incident documented in PRODUCTION_AUDIT.md before rollout.
 

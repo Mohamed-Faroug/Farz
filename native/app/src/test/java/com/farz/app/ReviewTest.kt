@@ -6,6 +6,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReviewTest {
+    @Test fun verticalMotionDoesNotDecide() {
+        assertNull(swipe(0f, 0f, 180f))
+        assertNull(swipe(-85f, -1200f, -140f))
+        assertNull(swipe(90f, 1200f, 90f))
+        assertEquals(Action.KEEP, swipe(140f, 0f, -80f))
+        assertEquals(Action.TRASH, swipe(-140f, 0f, 80f))
+    }
+
     @Test fun physicalSwipeThresholds() {
         assertNull(swipe(48f,800f))
         assertNull(swipe(-48f,-800f))

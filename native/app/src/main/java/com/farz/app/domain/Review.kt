@@ -3,7 +3,8 @@ package com.farz.app.domain
 enum class Action { KEEP, TRASH, DELETED, MOVED }
 enum class Operation { DELETE, MOVE, RESTORE }
 
-fun swipe(distance: Float, velocity: Float): Action? = when {
+fun swipe(distance: Float, velocity: Float, vertical: Float = 0f): Action? = when {
+    kotlin.math.abs(vertical) >= kotlin.math.abs(distance) -> null
     distance < -48 || distance < 0 && velocity < -800 -> Action.TRASH
     distance > 48 || distance > 0 && velocity > 800 -> Action.KEEP
     else -> null
