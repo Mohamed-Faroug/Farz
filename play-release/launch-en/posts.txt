@@ -1,0 +1,23 @@
+01-home.png
+Start with one photo. Choose a month or start a short round with your latest photos.
+https://mohamed-faroug.github.io/Farz/en.html
+
+02-swipe.png
+Keep what matters. Swipe right to keep. Swipe left to review in Trash before deleting.
+https://mohamed-faroug.github.io/Farz/en.html
+
+03-random.png
+A round of your own. Choose how many items to review, then pick a collection.
+https://mohamed-faroug.github.io/Farz/en.html
+
+04-video.png
+Tap to pause. Videos start muted. Tap to pause and reveal the controls.
+https://mohamed-faroug.github.io/Farz/en.html
+
+05-stats.png
+See your progress. See how much space you freed and what’s still in Trash.
+https://mohamed-faroug.github.io/Farz/en.html
+
+06-language.png
+Make it yours. Switch languages and choose a light or dark theme.
+https://mohamed-faroug.github.io/Farz/en.html

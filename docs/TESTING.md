@@ -53,3 +53,9 @@ The phone APK passed verify-phone.ps1 using 2.0.5 as the previous signing refere
 ## Floating cards 2.0.7
 
 All six JVM tests passed. The phone APK passed verify-phone.ps1 against 2.0.6. The UI suite compiled only. On device, drag slowly up and down past the action buttons and release. Check that the same card returns without a decision. Test diagonal flicks, button taps, video seeking and the return spring in Arabic and English.
+
+## Optimized preview 2.0.8
+
+R8 and Android resource shrinking reduced the signed phone APK from 11,881,692 bytes to 2,500,241 bytes. The install package keeps the 2.0.7 test ID and certificate. Both lint variants reported no issues and six JVM tests passed. Android tests compiled only. On-device checks should cover upgrading an existing review history, launching Room, image and video playback, both languages, and restoring queued items. Keep the R8 mapping locally for diagnostics.
+
+Both launch pages were tested at 320, 390 and 1366 pixels with the local Thmanyah fonts. Each carousel has six illustrative screens. Each localized kit has six campaign graphics, copy, the app icon, a feature graphic, video, WebVTT captions, preview screens and a website QR code.

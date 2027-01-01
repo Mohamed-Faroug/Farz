@@ -7,6 +7,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -109,11 +110,11 @@ class MainActivity : ComponentActivity() {
 
 val LocalArabic = staticCompositionLocalOf { false }
 @Composable fun tr(en: String, ar: String) = if (LocalArabic.current) ar else en
-val Mint = Color(0xFFAEE9CF)
-val Gold = Color(0xFFEBCD85)
-val Forest = Color(0xFF25473C)
+val Mint = Color(0xFFB8EBCE)
+val Gold = Color(0xFFFFBD87)
+val Forest = Color(0xFF1F5142)
 val Brick = Color(0xFFA74E3B)
-val Curve = RoundedCornerShape(20.dp)
+val Curve = RoundedCornerShape(24.dp)
 val SmallCurve = RoundedCornerShape(15.dp)
 val Ocean = Color(0xFF355E9B)
 val SummaryGreen = Color(0xFF28423F)
@@ -124,10 +125,12 @@ val Sans = FontFamily(Font(R.font.sans))
 
 @Composable
 fun FarzTheme(ar: Boolean, light: Boolean, content: @Composable () -> Unit) {
-    val colors = if (light) lightColorScheme(primary = Color(0xFF216449), background = Color(0xFFF8F4E8),
+    val colors = if (light) lightColorScheme(primary = Color(0xFF216449), background = Color(0xFFFCF8EE),
+        primaryContainer = Mint, onPrimaryContainer = BrandGreen, outlineVariant = Color(0xFFDDE4D9),
         surface = Color(0xFFFFFDF6), onBackground = BrandGreen, onSurface = BrandGreen, secondaryContainer = Mint,
         onSurfaceVariant = Color(0xFF50615B), surfaceContainer = Color(0xFFFFFDF6), surfaceContainerHigh = Color(0xFFFFFDF6))
-    else darkColorScheme(primary = Mint, onPrimary = BrandGreen, background = Color(0xFF171918),
+    else darkColorScheme(primary = Mint, onPrimary = BrandGreen, background = Color(0xFF121A16),
+        primaryContainer = Forest, onPrimaryContainer = Mint, outlineVariant = Color(0xFF36473F),
         surface = Color(0xFF282B28), onBackground = Color.White, onSurface = Color.White,
         secondaryContainer = Forest, onSecondaryContainer = Mint, surfaceContainer = Color(0xFF282B28),
         surfaceContainerHigh = Color(0xFF282B28), onSurfaceVariant = Color(0xFFBBC1BA))
@@ -140,7 +143,9 @@ fun FarzTheme(ar: Boolean, light: Boolean, content: @Composable () -> Unit) {
             bodyLarge = type(Sans,17,29), bodyMedium = type(Sans,15,27), bodySmall = type(Sans,13,22),
             labelLarge = type(Display,16,27), titleLarge = type(Display,22,36), titleMedium = type(Display,18,30),
             headlineSmall = type(Display,25,42), headlineMedium = type(Display,28,48),
-            headlineLarge = type(Display,38,58), displaySmall = type(Serif,30,45)
+            headlineLarge = type(Display,38,52), displaySmall = type(Serif,30,45),
+            displayLarge = type(Display,56,72), displayMedium = type(Display,44,60),
+            titleSmall = type(Display,15,24), labelMedium = type(Sans,14,22), labelSmall = type(Sans,12,18)
         ), shapes = Shapes(medium = SmallCurve, large = Curve, extraLarge = RoundedCornerShape(24.dp)), content = content)
     }
 }
@@ -173,7 +178,7 @@ fun Center(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 fun Action(label: String, color: Color, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled, shape = SmallCurve,
+    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled, shape = CircleShape,
         colors = ButtonDefaults.buttonColors(color, if (color == Gold) BrandGreen else Color.White)) {
         Text(label, style = MaterialTheme.typography.titleMedium)
     }
@@ -192,8 +197,10 @@ fun Welcome(vm: ReviewModel) {
                 R.drawable.ic_trash_2 to tr("Swipe left to queue for deletion","اسحب يسارًا لإضافتها إلى قائمة الحذف"),
                 R.drawable.ic_sparkles to tr("Review one photo at a time","راجع صورة واحدة في كل مرة")).forEach { (icon,label) ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Glyph(icon)
-                    Text(label, style = MaterialTheme.typography.labelLarge)
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                        Box(Modifier.size(44.dp),contentAlignment = Alignment.Center) { Glyph(icon) }
+                    }
+                    Text(label, style = MaterialTheme.typography.bodyLarge)
                 }
             }
             Language(vm)
@@ -224,9 +231,14 @@ fun Header(route: String, title: String, go: (String) -> Unit, back: () -> Unit)
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(tr("Farz","فرز"), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            IconButton({ go("stats") }) { Glyph(R.drawable.ic_chart_column,tr("Statistics","الإحصاءات"),24) }
-            IconButton({ go("invite") }) { Glyph(R.drawable.ic_user_plus,tr("Invite","دعوة"),24) }
-            IconButton({ go("settings") }) { Glyph(R.drawable.ic_settings,tr("Settings","الإعدادات"),24) }
+            Surface(color = MaterialTheme.colorScheme.surface, shape = CircleShape,
+                border = BorderStroke(1.dp,MaterialTheme.colorScheme.outlineVariant)) {
+                Row {
+                    IconButton({ go("stats") }) { Glyph(R.drawable.ic_chart_column,tr("Statistics","الإحصاءات")) }
+                    IconButton({ go("invite") }) { Glyph(R.drawable.ic_user_plus,tr("Invite","دعوة")) }
+                    IconButton({ go("settings") }) { Glyph(R.drawable.ic_settings,tr("Settings","الإعدادات")) }
+                }
+            }
         }
     } else {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp,bottom = 16.dp),

@@ -46,21 +46,27 @@ fun Tile(title: String, sub: String, color: Color, uri: String? = null, click: (
     val interaction = remember { MutableInteractionSource() }
     val pressing by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressing) .975f else 1f,label = "Collection press")
-    Surface(onClick = click, shape = Curve, color = color, contentColor = Color.White,
+    val palette = MaterialTheme.colorScheme
+    val tone = androidx.compose.ui.graphics.lerp(palette.surface, color,
+        if (palette.background.red > .5f) .09f else .35f)
+    Surface(onClick = click, shape = Curve, color = tone, contentColor = palette.onSurface,
         interactionSource = interaction, modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 150.dp).padding(20.dp),
+        Row(Modifier.fillMaxWidth().heightIn(min = 120.dp).padding(18.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(title, style = MaterialTheme.typography.headlineSmall)
-                Text(sub, color = Color(0xFFEAF0ED), style = MaterialTheme.typography.bodyMedium)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge)
+                Text(sub, color = palette.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
-            Box(Modifier.size(88.dp,108.dp), contentAlignment = Alignment.Center) {
-                val frame = Modifier.size(76.dp,98.dp)
-                val shape = RoundedCornerShape(12.dp)
-                Box(frame.rotate(-10f).background(Color(0x38FFFFFF),shape))
-                if (uri == null) Forward(30)
-                else AsyncImage(uri,null,frame.rotate(5f).clip(shape).border(2.dp,Color(0x88FFFFFF),shape),
+            Box(Modifier.size(78.dp,92.dp), contentAlignment = Alignment.Center) {
+                val frame = Modifier.size(66.dp,82.dp)
+                val shape = RoundedCornerShape(14.dp)
+                Box(frame.rotate(-9f).background(color,shape))
+                if (uri != null) AsyncImage(uri,null,frame.rotate(5f).clip(shape).border(2.dp,Color.White,shape),
                     contentScale = ContentScale.Crop)
+                Surface(Modifier.align(if (uri == null) Alignment.Center else Alignment.BottomEnd),
+                    shape = androidx.compose.foundation.shape.CircleShape, color = palette.surface) {
+                    Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { Forward() }
+                }
             }
         }
     }
@@ -140,7 +146,7 @@ fun Home(vm: ReviewModel, go: (String) -> Unit) {
                 Forest,queue.firstOrNull { it.asset.uri in accessible }?.asset?.uri) { go("trash") }
         } else if (preview.isNotEmpty()) item {
             Tile(tr("Start your review","ابدأ فرز صورك"),
-                tr("Suggested from preview: ${preview.size} · Screenshots first","الملفات المقترحة من المعاينة: ${preview.size} · لقطات الشاشة أولًا"),
+                tr("${preview.size} picks · Screenshots first","ملفات مقترحة: ${preview.size} · لقطات الشاشة أولًا"),
                 Forest,preview.first().uri) { start(Filter("sample",ids = preview.map { it.id }),suggested) }
         }
         item {

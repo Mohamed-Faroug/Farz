@@ -12,8 +12,8 @@ android {
         applicationId = "com.farz.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = providers.gradleProperty("farzCode").orNull?.toInt() ?: 9
-        versionName = "2.0.7"
+        versionCode = providers.gradleProperty("farzCode").orNull?.toInt() ?: 10
+        versionName = "2.0.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures {
@@ -26,6 +26,13 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
     buildTypes {
+        configureEach {
+            if (name == "phone" || name == "release") {
+                isMinifyEnabled = true
+                isShrinkResources = true
+                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            }
+        }
         debug { applicationIdSuffix = ".debug" }
         // Installs over local test builds without exposing a debugger or test activities.
         create("phone") {
@@ -33,11 +40,6 @@ android {
             isDebuggable = false
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
-        }
-        release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
 }

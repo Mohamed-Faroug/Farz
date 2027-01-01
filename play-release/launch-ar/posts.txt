@@ -1,0 +1,23 @@
+01-home.png
+ابدأ بصورة واحدة. اختر شهرًا أو ابدأ جولة قصيرة مع أحدث صورك.
+https://mohamed-faroug.github.io/Farz/
+
+02-swipe.png
+احتفظ بما يهمّك. اسحب يمينًا للاحتفاظ ويسارًا للإضافة إلى السلة قبل الحذف.
+https://mohamed-faroug.github.io/Farz/
+
+03-random.png
+جولة على مزاجك. حدّد عدد الملفات التي تودّ فرزها، ثم اختر المجموعة.
+https://mohamed-faroug.github.io/Farz/
+
+04-video.png
+لمسة واحدة للتوقّف. يبدأ الفيديو بلا صوت. المسه لإيقافه وإظهار أدوات التحكّم.
+https://mohamed-faroug.github.io/Farz/
+
+05-stats.png
+شاهد ما أنجزته. تابع المساحة التي استعدتها وما تبقّى في السلة.
+https://mohamed-faroug.github.io/Farz/
+
+06-language.png
+فرز على طريقتك. اختر العربية أو الإنجليزية والمظهر الفاتح أو الداكن.
+https://mohamed-faroug.github.io/Farz/
